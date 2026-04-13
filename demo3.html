@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Slide Tab Demo</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #1a1a1a; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; overflow: hidden; }
+
+.phone-frame {
+  width: 414px; height: 896px; background: #000; position: relative; overflow: hidden;
+  border-radius: 44px; border: 2px solid #333;
+}
+
+/* ===== STATUS BAR ===== */
+.status-bar {
+  position: absolute; top: 0; left: 0; right: 0; height: 44px; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between; padding: 12px 24px 0 28px;
+  color: #fff; font-size: 15px; font-weight: 600;
+}
+.status-icons { display: flex; gap: 5px; align-items: center; }
+
+/* ===== TOP NAV ===== */
+.top-nav-area {
+  position: absolute; top: 44px; left: 0; right: 0; height: 44px; z-index: 90;
+  display: flex; align-items: center;
+}
+.top-nav-scroll {
+  flex: 1; overflow-x: auto; white-space: nowrap; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, black 80%, transparent 100%);
+  mask-image: linear-gradient(to right, black 80%, transparent 100%);
+  padding-right: 80px; /* space for right icons */
+}
+.top-nav-scroll::-webkit-scrollbar { display: none; }
+.top-nav-inner {
+  display: inline-flex; align-items: center; gap: 14px; padding: 0 10px;
+}
+.nav-tab {
+  font-size: 18px; color: rgba(255,255,255,0.5); position: relative;
+  padding: 8px 0; flex-shrink: 0; user-select: none; cursor: default;
+}
+.nav-tab.active { color: #fff; font-weight: 700; }
+.nav-tab.active::after {
+  content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 20px; height: 3px; background: #fff; border-radius: 2px;
+}
+.nav-tab .live-dot {
+  position: absolute; top: 3px; right: -8px;
+  width: 6px; height: 6px; border-radius: 50%; background: #f00;
+}
+.nav-tab .live-text {
+  position: absolute; top: 0px; right: -22px;
+  background: #f00; color: #fff; font-size: 8px; font-weight: 700;
+  padding: 1px 3px; border-radius: 2px; line-height: 1;
+}
+
+/* Nav right icons - fixed position */
+.nav-icons-right {
+  position: absolute; right: 8px; top: 44px; height: 44px; z-index: 95;
+  display: flex; align-items: center; gap: 0;
+}
+.nav-btn { width: 40px; height: 40px; cursor: pointer; display: flex; align-items: center; justify-content: center; background: none; border: none; }
+#returnArrow { display: none; }
+
+/* Panel-open state: status bar + top nav become solid black */
+.panel-active .status-bar { background: #000; }
+.panel-active .top-nav-area { background: #000; }
+.panel-active .nav-icons-right { background: #000; }
+.panel-active .grad-top { opacity: 0; }
+
+/* ===== GRADIENT OVERLAYS ===== */
+.grad-top {
+  position: absolute; top: 0; left: 0; right: 0; height: 110px; z-index: 4;
+  background: linear-gradient(to bottom, rgba(0,0,0,0.6) 0%, transparent 100%);
+  pointer-events: none;
+}
+.grad-bottom {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 260px; z-index: 2;
+  background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 100%);
+  pointer-events: none;
+}
+
+/* ===== TAB SLIDER ===== */
+.tab-slider {
+  position: absolute; top: 88px; bottom: 84px; left: 0;
+  width: 828px; display: flex; transition: transform 0.5s cubic-bezier(.4,0,.2,1);
+}
+.tab-page {
+  width: 414px; flex-shrink: 0; position: relative; height: 100%;
+}
+
+/* ===== PARA VOCÊ CONTENT ===== */
+.pv-content { width: 100%; height: 100%; background: #0a0a0a; position: relative; }
+.video-bg {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 0;
+  border: none; pointer-events: none;
+}
+.video-bg iframe {
+  width: 100%; height: 100%; border: none;
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%) scale(1.8);
+}
+
+/* Bottom Strip Bar - matches Figma demo3 合集6 */
+.bottom-strip {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 16;
+  display: flex; align-items: center; justify-content: space-between;
+  background: rgba(51,51,51,0.5); height: 40px; padding: 8px;
+  cursor: default; pointer-events: none; /* disabled until timer activates */
+  transition: opacity 0.3s ease;
+}
+.bottom-strip.active {
+  pointer-events: auto; cursor: pointer;
+}
+.bottom-strip-left {
+  display: flex; align-items: center; gap: 6px;
+}
+.bottom-strip-left svg { width: 16px; height: 16px; flex-shrink: 0; }
+.bottom-strip-text {
+  color: #fff; font-size: 14px; font-weight: 400; white-space: nowrap;
+}
+.bottom-strip-chevron { width: 24px; height: 24px; flex-shrink: 0; opacity: 0.8; }
+
+/* Video info (Para você) - sits above the bottom strip */
+.pv-info {
+  position: absolute; left: 12px; bottom: 50px; z-index: 16; max-width: 310px;
+}
+.pv-info .user { color: #fff; font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.pv-info .desc { color: rgba(255,255,255,0.85); font-size: 15px; line-height: 1.35; }
+.pv-info .desc .more-link { color: rgba(255,255,255,0.5); }
+
+/* ===== MINISERIES CONTENT ===== */
+.ms-page { overflow: visible; }
+
+/* Episodes panel - dark overlay connected with top nav/status bar */
+.ep-panel {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 40;
+  background: #000;
+  max-height: 0; overflow: hidden; transition: max-height 0.4s ease;
+}
+.ep-panel.open { max-height: 380px; }
+
+/* Filter buttons row */
+.ep-filters {
+  display: flex; gap: 8px; padding: 12px 18px 10px;
+}
+.ep-filter-btn {
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(255,255,255,0.12); border-radius: 8px;
+  padding: 10px 14px; border: none; color: #fff; font-size: 14px; font-weight: 500;
+  cursor: pointer; flex: 1; height: 48px; white-space: nowrap;
+}
+.ep-icon-box {
+  width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center;
+}
+.ep-icon-box.blue { background: #168FFF; }
+.ep-icon-box.gray { background: #c0c0c0; }
+.ep-filter-arrow { margin-left: 4px; opacity: 0.5; }
+
+/* Populares card container */
+.ep-pop-card {
+  margin: 8px 18px 16px; background: rgba(255,255,255,0.12); border-radius: 6px;
+  padding: 14px 14px 12px;
+}
+.ep-section-head {
+  display: flex; align-items: center; justify-content: space-between;
+  color: #fff; font-size: 16px; font-weight: 600; margin-bottom: 10px;
+}
+.ep-section-head svg { opacity: 0.4; }
+
+.ep-cards {
+  display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none;
+}
+.ep-cards::-webkit-scrollbar { display: none; }
+.ep-card { flex-shrink: 0; width: 75px; }
+.ep-card-img {
+  width: 75px; height: 100px; border-radius: 4px; background: #555; position: relative;
+}
+.ep-card-img.gray { background: #bbb; }
+.ep-card-badge {
+  position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: 3px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px; font-weight: 700; color: #fff;
+}
+.ep-card-name {
+  color: rgba(255,255,255,0.4); font-size: 13px; margin-top: 6px;
+  line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* MiniSéries content wrapper - pushed down when panel opens */
+.ms-wrapper {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  transition: transform 0.4s ease; background: #0a0a0a;
+}
+.ms-wrapper.pushed { transform: translateY(310px); }
+
+/* Ver mais pill */
+.ver-mais {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 35;
+  display: flex; align-items: center; gap: 4px;
+  background: rgba(255,255,255,0.15); border-radius: 20px;
+  padding: 6px 14px; cursor: pointer; border: none; color: #fff; font-size: 14px;
+}
+.ver-mais.hidden { display: none; }
+
+/* Right sidebar (MiniSéries only - per Figma) */
+.ms-sidebar {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-20%); z-index: 20;
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+}
+.sb-avatar {
+  width: 52px; height: 52px; border-radius: 50%; border: 2px solid #fff; background: #333;
+  position: relative; margin-bottom: 6px;
+}
+.sb-follow {
+  position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%);
+  background: #FF412C; color: #fff; font-size: 10px; font-weight: 700;
+  padding: 2px 8px; border-radius: 10px; white-space: nowrap;
+}
+.sb-item { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.sb-count { color: #fff; font-size: 12px; font-weight: 500; }
+.sb-disc {
+  width: 44px; height: 44px; border-radius: 50%; background: #222; border: 8px solid #333;
+  position: relative; animation: spin 4s linear infinite;
+}
+.sb-disc::after {
+  content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  width: 12px; height: 12px; border-radius: 50%; background: #555;
+}
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+/* Episode dots */
+.ep-dots {
+  position: absolute; bottom: 72px; left: 50%; transform: translateX(-50%); z-index: 20;
+  display: flex; gap: 6px;
+}
+.ep-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.35);
+  transition: all 0.3s;
+}
+.ep-dot.active { background: #fff; width: 18px; border-radius: 3px; }
+
+/* MS video info */
+.ms-info {
+  position: absolute; left: 12px; bottom: 16px; z-index: 20; max-width: 300px;
+}
+.ms-info .user-row {
+  display: flex; align-items: center; gap: 6px; margin-bottom: 4px; flex-wrap: wrap;
+}
+.ms-info .user-name { color: #fff; font-size: 16px; font-weight: 700; }
+.ms-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: rgba(255,255,255,0.15); border-radius: 4px; padding: 2px 8px 2px 5px;
+  font-size: 12px; color: #fff;
+}
+.ms-badge svg { width: 12px; height: 12px; }
+.ms-up-arrow { cursor: pointer; }
+.ms-info .desc { color: rgba(255,255,255,0.85); font-size: 15px; line-height: 1.3; }
+.ms-info .desc .more-link { color: rgba(255,255,255,0.5); }
+
+/* ===== BOTTOM NAV ===== */
+.bottom-nav {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 84px; z-index: 80;
+  background: #000; border-top: 0.5px solid rgba(255,255,255,0.24);
+  display: flex; align-items: flex-start; justify-content: space-around; padding-top: 5px;
+}
+.bn-item {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  color: rgba(255,255,255,0.64); font-size: 11px; cursor: pointer; padding-top: 2px;
+}
+.bn-item.active { color: #fff; }
+.bn-item svg { width: 28px; height: 28px; }
+.bn-create { padding-top: 0; }
+.bn-create svg { width: 44px; height: 44px; }
+.home-bar {
+  position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+  width: 134px; height: 5px; background: #fff; border-radius: 3px;
+}
+</style>
+</head>
+<body>
+
+<div class="phone-frame">
+
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <span>9:41</span>
+    <span class="status-icons">
+      <svg width="17" height="11" viewBox="0 0 17 11" fill="none"><rect x="0" y="3" width="3" height="8" rx="1" fill="white"/><rect x="4.5" y="2" width="3" height="9" rx="1" fill="white"/><rect x="9" y="1" width="3" height="10" rx="1" fill="white"/><rect x="13.5" y="0" width="3" height="11" rx="1" fill="white"/></svg>
+      <svg width="15" height="11" viewBox="0 0 15 11" fill="none"><path d="M7.5 2.5C9.2 2.5 10.8 3.2 12 4.3L13.3 3C11.8 1.5 9.7 .6 7.5 .6S3.2 1.5 1.7 3L3 4.3C4.2 3.2 5.8 2.5 7.5 2.5Z" fill="white"/><path d="M7.5 6C8.4 6 9.3 6.4 10 7L11.3 5.6C10.2 4.7 8.9 4.1 7.5 4.1S4.8 4.7 3.7 5.6L5 7C5.7 6.4 6.6 6 7.5 6Z" fill="white"/><circle cx="7.5" cy="9" r="1.3" fill="white"/></svg>
+      <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x=".5" y=".5" width="21" height="11" rx="3" stroke="white" stroke-opacity=".35"/><rect x="2" y="2" width="18" height="8" rx="2" fill="white"/><path d="M23 4v4c.8-.4 1.3-1.4 1.3-2s-.5-1.6-1.3-2Z" fill="white" fill-opacity=".4"/></svg>
+    </span>
+  </div>
+
+  <!-- Top Nav Bar -->
+  <div class="top-nav-area">
+    <div class="top-nav-scroll" id="navScroll">
+      <div class="top-nav-inner" id="navInner">
+        <span class="nav-tab" data-tab="brasileirao">Brasileirão</span>
+        <span class="nav-tab" data-tab="estrela">Estrela</span>
+        <span class="nav-tab" data-tab="afazenda">A Fazenda</span>
+        <span class="nav-tab" data-tab="live">Live</span>
+        <span class="nav-tab" data-tab="miniseries">MiniSéries</span>
+        <span class="nav-tab" data-tab="blackfriday">Black Friday</span>
+        <span class="nav-tab" data-tab="loja">Loja</span>
+        <span class="nav-tab" data-tab="seguindo">Seguindo<span class="live-text">LIVE</span></span>
+        <span class="nav-tab active" data-tab="paravoce">Para você</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right icons on nav -->
+  <div class="nav-icons-right">
+    <button class="nav-btn" id="returnArrow" onclick="goBack()">
+      <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+        <g filter="url(#f_ret)"><path d="M20 9.5C25.52 9.5 30 13.98 30 19.5S25.52 29.5 20 29.5 10 25.02 10 19.5 14.48 9.5 20 9.5Zm-2.28 6.59 3.47 3.47-3.47 3.46 1.56 1.56 5.02-5.02-5.02-5.02-1.56 1.55Z" fill="white"/></g>
+        <defs><filter id="f_ret" x="8" y="8" width="24" height="24" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-opacity="0" result="bg"/><feColorMatrix in="SourceAlpha" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="a"/><feOffset dy=".5"/><feGaussianBlur stdDeviation="1"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .4 0"/><feBlend in2="bg" result="s"/><feBlend in="SourceGraphic" in2="s"/></filter></defs>
+      </svg>
+    </button>
+    <button class="nav-btn" id="searchBtn">
+      <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+        <g filter="url(#f_srch)"><path d="M18.5 9C23.75 9 28 13.25 28 18.5c0 2.24-.78 4.3-2.08 5.92l5.76 5.34-1.36 1.47-5.8-5.38A9.46 9.46 0 0118.5 28C13.25 28 9 23.75 9 18.5S13.25 9 18.5 9Zm0 2a7.5 7.5 0 100 15 7.5 7.5 0 000-15Z" fill="white"/></g>
+        <defs><filter id="f_srch" x="7" y="8" width="26.7" height="26.2" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-opacity="0" result="bg"/><feColorMatrix in="SourceAlpha" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="a"/><feOffset dy="1"/><feGaussianBlur stdDeviation="1"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .2 0"/><feBlend in2="bg" result="s"/><feBlend in="SourceGraphic" in2="s"/></filter></defs>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Top gradient (phone-frame level) -->
+  <div class="grad-top"></div>
+
+  <!-- ===== TAB SLIDER (2 panels) ===== -->
+  <div class="tab-slider" id="tabSlider">
+
+    <!-- PANEL 1: Para você -->
+    <div class="tab-page">
+      <div class="pv-content">
+        <!-- Video background -->
+        <div class="video-bg">
+          <iframe src="https://player.vimeo.com/video/1182506447?background=1&autoplay=1&loop=1&muted=1&quality=720p" allow="autoplay; fullscreen" allowfullscreen></iframe>
+        </div>
+        <!-- Bottom gradient: above video (z:0), below all UI (z:16) -->
+        <div class="grad-bottom"></div>
+        <!-- Bottom Strip Bar (Figma demo3 合集6) -->
+        <div class="bottom-strip" id="bottomStrip" onclick="onStripClick()">
+          <div class="bottom-strip-left">
+            <!-- Figma exported: kibt_consumer_news_recommend_icon_white_16 -->
+            <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12.8027 4.06031C12.8027 3.58387 12.4158 3.19702 11.9394 3.19702H4.06031C3.58387 3.19702 3.19702 3.58387 3.19702 4.06031V11.9394C3.19702 12.4158 3.58387 12.8027 4.06031 12.8027H11.9394C12.4158 12.8027 12.8027 12.4158 12.8027 11.9394V4.06031ZM13.8692 11.9394C13.8692 13.0052 13.0052 13.8692 11.9394 13.8692H4.06031C2.99446 13.8692 2.13049 13.0052 2.13049 11.9394V4.06031C2.13049 2.99446 2.99446 2.13049 4.06031 2.13049H11.9394C13.0052 2.13049 13.8692 2.99446 13.8692 4.06031V11.9394Z" fill="white"/>
+              <path d="M12.8914 4.79865V5.86517H2.66388V4.79865H12.8914Z" fill="white"/>
+              <path d="M7.55324 2.96007L5.77458 5.62806L4.88717 5.03646L6.66583 2.36847L7.55324 2.96007Z" fill="white"/>
+              <path d="M11.1118 2.96007L9.33317 5.62806L8.44577 5.03646L10.2244 2.36847L11.1118 2.96007Z" fill="white"/>
+              <path d="M9.69794 8.96542C10.0119 9.1538 10.0119 9.60882 9.69794 9.7972L7.04945 11.3863C6.72618 11.5803 6.3149 11.3474 6.3149 10.9704L6.3149 7.79221C6.3149 7.41522 6.72618 7.18236 7.04945 7.37632L9.69794 8.96542Z" fill="white"/>
+            </svg>
+            <span class="bottom-strip-text">Ver os 100 episódios</span>
+          </div>
+          <!-- Right chevron (kibt_consumer_news_right_white_24) -->
+          <svg class="bottom-strip-chevron" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M9.5 6L15.5 12L9.5 18" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <!-- Video info -->
+        <div class="pv-info">
+          <div class="user">FrankenSten</div>
+          <div class="desc">EP 98 |#Tiroteio #Conspiração #Ving... <span class="more-link">Mais</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL 2: MiniSéries -->
+    <div class="tab-page ms-page" id="msPage">
+
+      <!-- Episodes dropdown panel (above content) -->
+      <div class="ep-panel" id="epPanel">
+        <div class="ep-filters">
+          <button class="ep-filter-btn">
+            <span class="ep-icon-box blue">
+              <svg width="16" height="16" viewBox="0 0 28 28" fill="none"><mask id="path-1-inside-1_41_6346" fill="white"><rect x="5.02197" y="5.02246" width="7.85531" height="7.85531" rx="1.12219"/></mask><rect x="5.02197" y="5.02246" width="7.85531" height="7.85531" rx="1.12219" stroke="white" stroke-width="3.423" mask="url(#path-1-inside-1_41_6346)"/><mask id="path-2-inside-2_41_6346" fill="white"><rect x="15.1221" y="5.02246" width="7.85531" height="7.85531" rx="1.12219"/></mask><rect x="15.1221" y="5.02246" width="7.85531" height="7.85531" rx="1.12219" stroke="white" stroke-width="3.423" mask="url(#path-2-inside-2_41_6346)"/><mask id="path-3-inside-3_41_6346" fill="white"><rect x="5.02197" y="15.1221" width="7.85531" height="7.85531" rx="1.12219"/></mask><rect x="5.02197" y="15.1221" width="7.85531" height="7.85531" rx="1.12219" stroke="white" stroke-width="3.423" mask="url(#path-3-inside-3_41_6346)"/><mask id="path-4-inside-4_41_6346" fill="white"><rect x="15.1221" y="15.1221" width="7.85531" height="7.85531" rx="1.12219"/></mask><rect x="15.1221" y="15.1221" width="7.85531" height="7.85531" rx="1.12219" stroke="white" stroke-width="3.423" mask="url(#path-4-inside-4_41_6346)"/></svg>
+            </span>
+            Todos os MiniSéries
+          </button>
+          <button class="ep-filter-btn">
+            <span class="ep-icon-box gray">
+              <svg width="16" height="16" viewBox="0 0 28 28" fill="none"><circle cx="14.1668" cy="14.1668" r="9.21369" stroke="white" stroke-width="1.90628"/><path fill-rule="evenodd" clip-rule="evenodd" d="M13.6593 10.864C12.9339 10.4058 11.9883 10.9271 11.9883 11.7849V16.095C11.9883 16.9596 12.9473 17.4796 13.6719 17.0079L17.0324 14.8203C17.6978 14.3871 17.6911 13.4104 17.0198 12.9864L13.6593 10.864Z" stroke="white" stroke-width="1.63395"/></svg>
+            </span>
+            Histórico
+            <svg class="ep-filter-arrow" width="6" height="10" viewBox="0 0 6 10" fill="none"><path d="M1 1l4 4-4 4" stroke="white" stroke-opacity=".5" stroke-width="1.3"/></svg>
+          </button>
+        </div>
+        <div class="ep-pop-card">
+          <div class="ep-section-head">
+            <span>Populares</span>
+            <svg width="6" height="10" viewBox="0 0 6 10" fill="none"><path d="M1 1l4 4-4 4" stroke="white" stroke-opacity=".4" stroke-width="1.3"/></svg>
+          </div>
+          <div class="ep-cards">
+            <div class="ep-card"><div class="ep-card-img gray"><div class="ep-card-badge" style="background:#f00">1</div></div><div class="ep-card-name">Faxineiro e Mestre</div></div>
+            <div class="ep-card"><div class="ep-card-img gray"><div class="ep-card-badge" style="background:#FF421C">2</div></div><div class="ep-card-name">A faxineira da empre...</div></div>
+            <div class="ep-card"><div class="ep-card-img gray"><div class="ep-card-badge" style="background:#FF8400">3</div></div><div class="ep-card-name">Faxineiro</div></div>
+            <div class="ep-card"><div class="ep-card-img"><div class="ep-card-badge" style="background:rgba(0,0,0,.32)">4</div></div><div class="ep-card-name">Mascarada a vingança</div></div>
+            <div class="ep-card"><div class="ep-card-img"><div class="ep-card-badge" style="background:rgba(0,0,0,.32)">5</div></div><div class="ep-card-name">Case-se com meu</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MiniSéries content wrapper (pushed down by panel) -->
+      <div class="ms-wrapper" id="msWrapper">
+        <!-- Video background -->
+        <div class="video-bg">
+          <iframe src="https://player.vimeo.com/video/1182506617?background=1&autoplay=1&loop=1&muted=1&quality=720p" allow="autoplay; fullscreen" allowfullscreen></iframe>
+        </div>
+
+        <!-- Ver mais pill - OUTSIDE wrapper click zone handled separately -->
+        <button class="ver-mais" id="verMaisBtn" onclick="event.stopPropagation(); togglePanel();">
+          Ver mais
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M10 5.5L7 8.5 4 5.5" stroke="white" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="round"/></svg>
+        </button>
+
+        <!-- Right sidebar (Figma-exported icons) -->
+        <div class="ms-sidebar">
+          <div class="sb-avatar"><div class="sb-follow">Follow</div></div>
+          <div class="sb-item">
+            <svg width="36" height="36" viewBox="0 0 48 48" fill="none">
+              <g filter="url(#flt_like)"><path d="M30.9714 8C28.2693 8 25.8171 9.3865 24.0033 11.0979C22.1862 9.3865 19.734 8 17.0319 8C11.4419 8 6.90906 13.2055 6.90906 18.7482C6.90906 30.4547 19.799 37.8564 23.1905 39.6012C23.7043 39.8655 24.2956 39.8656 24.8095 39.6012C28.2009 37.8564 41.0909 30.4547 41.0909 18.7482C41.0909 13.2055 36.5581 8 30.9681 8H30.9714Z" fill="white" fill-opacity="0.9"/></g>
+              <defs><filter id="flt_like" x="2.4" y="4.5" width="43.2" height="40.8" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-opacity="0" result="bg"/><feColorMatrix in="SourceAlpha" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="a"/><feOffset dy="1"/><feGaussianBlur stdDeviation="2"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.12 0"/><feBlend in2="bg" result="s"/><feBlend in="SourceGraphic" in2="s"/></filter></defs>
+            </svg>
+            <span class="sb-count">23.5k</span>
+          </div>
+          <div class="sb-item">
+            <svg width="36" height="36" viewBox="0 0 48 48" fill="none">
+              <g filter="url(#flt_cmt)"><path d="M24.0005 7.92578C33.2906 7.926 40.8218 15.1227 40.8218 24C40.8217 32.8772 33.2906 40.074 24.0005 40.0742C21.6016 40.0742 19.3204 39.5933 17.2554 38.7285C15.1452 39.71 12.6162 40.265 9.71533 39.9912C8.78753 39.9037 8.51086 38.7057 9.10791 37.9902C10.0489 36.863 10.6624 35.568 10.9702 34.165C8.60073 31.3951 7.17827 27.8565 7.17822 24C7.17822 15.1226 14.7102 7.92589 24.0005 7.92578ZM14.9487 22.1309C13.7101 22.131 12.7056 23.1354 12.7056 24.374C12.7058 25.6125 13.7103 26.6161 14.9487 26.6162C16.1873 26.6162 17.1917 25.6125 17.1919 24.374C17.1919 23.1353 16.1874 22.1309 14.9487 22.1309ZM23.9204 22.1309C22.6818 22.131 21.6772 23.1354 21.6772 24.374C21.6775 25.6125 22.6819 26.6161 23.9204 26.6162C25.1589 26.6161 26.1633 25.6125 26.1636 24.374C26.1636 23.1354 25.159 22.131 23.9204 22.1309ZM32.8921 22.1309C31.6535 22.131 30.6489 23.1354 30.6489 24.374C30.6492 25.6125 31.6536 26.6161 32.8921 26.6162C34.1305 26.6161 35.134 25.6124 35.1343 24.374C35.1343 23.1354 34.1307 22.131 32.8921 22.1309Z" fill="white" fill-opacity="0.9"/></g>
+              <defs><filter id="flt_cmt" x="2.7" y="4.4" width="42.6" height="41.2" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-opacity="0" result="bg"/><feColorMatrix in="SourceAlpha" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="a"/><feOffset dy="1"/><feGaussianBlur stdDeviation="2"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.12 0"/><feBlend in2="bg" result="s"/><feBlend in="SourceGraphic" in2="s"/></filter></defs>
+            </svg>
+            <span class="sb-count">3.8k</span>
+          </div>
+          <div class="sb-item">
+            <svg width="36" height="36" viewBox="0 0 48 48" fill="none">
+              <g filter="url(#flt_shr)"><path d="M22.6281 9.76314C22.6282 7.8746 24.8644 6.8781 26.2685 8.14086L41.094 21.4786C42.212 22.4844 42.2189 24.2349 41.109 25.2495L26.3416 38.7422C24.9447 40.0184 22.6969 39.0328 22.6886 37.1406L22.6587 30.5686C17.9627 32.06 13.8233 34.987 10.6581 38.6216C9.82031 39.5831 8.19795 39.1682 8.18242 37.893C8.0596 27.6229 13.9545 19.0641 22.627 15.153L22.6281 9.76314Z" fill="white" fill-opacity="0.9"/></g>
+              <defs><filter id="flt_shr" x="3.7" y="4.1" width="42.8" height="40.7" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-opacity="0" result="bg"/><feColorMatrix in="SourceAlpha" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="a"/><feOffset dy="1"/><feGaussianBlur stdDeviation="2"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.12 0"/><feBlend in2="bg" result="s"/><feBlend in="SourceGraphic" in2="s"/></filter></defs>
+            </svg>
+            <span class="sb-count">2.4k</span>
+          </div>
+          <div class="sb-item">
+            <svg width="36" height="36" viewBox="0 0 48 48" fill="none">
+              <g filter="url(#flt_dl)"><path fill-rule="evenodd" clip-rule="evenodd" d="M34.4626 37.1226C35.0149 37.1226 35.4626 37.5703 35.4626 38.1226V39.5454C35.4626 40.0977 35.0149 40.5454 34.4626 40.5454H13.4841C12.9318 40.5454 12.4841 40.0977 12.4841 39.5454V38.1226C12.4841 37.5703 12.9318 37.1226 13.4841 37.1226H34.4626ZM28.1774 7.45459C28.9948 7.455 29.6511 8.12866 29.6305 8.9458L29.4557 15.8228H36.3014C38.1631 15.823 39.1692 18.0043 37.9606 19.4204L25.7663 33.7065C24.9002 34.7212 23.3345 34.7283 22.4596 33.7212L10.0524 19.4351C8.82581 18.0228 9.82841 15.8231 11.6989 15.8228H18.8171L18.6423 8.9458C18.6216 8.1284 19.2777 7.45459 20.0954 7.45459H28.1774Z" fill="white" fill-opacity="0.9"/></g>
+              <defs><filter id="flt_dl" x="5" y="4" width="38" height="42" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-opacity="0" result="bg"/><feColorMatrix in="SourceAlpha" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="a"/><feOffset dy="1"/><feGaussianBlur stdDeviation="2"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.12 0"/><feBlend in2="bg" result="s"/><feBlend in="SourceGraphic" in2="s"/></filter></defs>
+            </svg>
+          </div>
+          <div class="sb-disc"></div>
+        </div>
+
+        <!-- Episode dots -->
+        <div class="ep-dots" id="epDots">
+          <div class="ep-dot active"></div>
+          <div class="ep-dot"></div>
+          <div class="ep-dot"></div>
+          <div class="ep-dot"></div>
+        </div>
+
+        <!-- MS video info -->
+        <div class="ms-info">
+          <div class="user-row">
+            <span class="user-name">FrankenSten</span>
+            <span class="ms-badge">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="1" width="4" height="4" rx=".5" stroke="white" stroke-width=".8"/><rect x="7" y="1" width="4" height="4" rx=".5" stroke="white" stroke-width=".8"/><rect x="1" y="7" width="4" height="4" rx=".5" stroke="white" stroke-width=".8"/><rect x="7" y="7" width="4" height="4" rx=".5" stroke="white" stroke-width=".8"/></svg>
+              MiniSéries
+            </span>
+            <svg class="ms-up-arrow" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M4 8.5L7 5.5l3 3" stroke="white" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="desc">EP 98 | #Tiroteio #Conspiração #Ving... <span class="more-link">Mais</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===== BOTTOM NAV (Figma-exported icons) ===== -->
+  <div class="bottom-nav">
+    <div class="bn-item active">
+      <svg viewBox="0 0 32 32" fill="none"><path d="M15.4361 4.17303C15.799 3.92595 16.2871 3.94345 16.6324 4.22576L27.6763 13.2599C28.0033 13.5275 28.1267 13.9724 27.9849 14.3703C27.8428 14.7683 27.4651 15.0343 27.0425 15.0344H25.19V25.8869C25.1899 26.1519 25.0843 26.4065 24.897 26.5939C24.7095 26.7814 24.4551 26.8869 24.19 26.8869H17.8999V19.0002H13.8999V26.8869H7.80717C7.54206 26.8868 7.2876 26.7814 7.10014 26.5939C6.91279 26.4065 6.80722 26.1519 6.80717 25.8869V15.0344H4.95658C4.534 15.0344 4.15734 14.7682 4.01518 14.3703C3.87329 13.9723 3.99672 13.5275 4.32377 13.2599L15.3658 4.22576L15.4361 4.17303Z" fill="white"/></svg>
+      <span>Início</span>
+    </div>
+    <div class="bn-item">
+      <svg viewBox="0 0 32 32" fill="none"><path d="M16.0005 4.19678C22.5192 4.19696 27.8032 9.48177 27.8032 16.0005C27.803 22.5191 22.5191 27.803 16.0005 27.8032C9.48177 27.8032 4.19696 22.5192 4.19678 16.0005C4.19678 9.48166 9.48166 4.19678 16.0005 4.19678ZM16.0005 6.19678C10.5862 6.19678 6.19678 10.5862 6.19678 16.0005C6.19696 21.4146 10.5863 25.8032 16.0005 25.8032C21.4145 25.803 25.803 21.4145 25.8032 16.0005C25.8032 10.5863 21.4146 6.19696 16.0005 6.19678ZM20.1587 10.5747C20.5178 10.4553 20.9135 10.5493 21.1812 10.8169C21.4488 11.0845 21.5427 11.4802 21.4233 11.8394L19.1909 18.5571C19.0914 18.8563 18.8563 19.0914 18.5571 19.1909L11.8394 21.4233C11.4802 21.5427 11.0845 21.4488 10.8169 21.1812C10.5493 20.9135 10.4553 20.5178 10.5747 20.1587L12.8101 13.4429L12.854 13.3345C12.9696 13.0879 13.1813 12.8972 13.4429 12.8101L20.1587 10.5747ZM14.5493 14.5493L13.103 18.895L17.4497 17.4497L18.895 13.103L14.5493 14.5493Z" fill="white" fill-opacity="0.64"/></svg>
+      <span>Descobrir</span>
+    </div>
+    <div class="bn-item bn-create">
+      <svg viewBox="0 0 48 48" fill="none"><path d="M24 5C34.4934 5 43 13.5066 43 24C43 34.4934 34.4934 43 24 43C13.5066 43 5 34.4934 5 24C5 13.5066 13.5066 5 24 5ZM24 7C14.6112 7 7 14.6112 7 24C7 33.3888 14.6112 41 24 41C33.3888 41 41 33.3888 41 24C41 14.6112 33.3888 7 24 7ZM24 16C24.8284 16 25.5 16.6716 25.5 17.5V22.5H30.5C31.3284 22.5 32 23.1716 32 24C32 24.8284 31.3284 25.5 30.5 25.5H25.5V30.5C25.5 31.3284 24.8284 32 24 32C23.1716 32 22.5 31.3284 22.5 30.5V25.5H17.5C16.6716 25.5 16 24.8284 16 24C16 23.1716 16.6716 22.5 17.5 22.5H22.5V17.5C22.5 16.6716 23.1716 16 24 16Z" fill="white"/></svg>
+    </div>
+    <div class="bn-item">
+      <svg viewBox="0 0 32 32" fill="none"><path d="M6.96985 20.771H25.0302L23.1836 18.2372L22.6154 10.947C22.346 7.49205 19.4654 4.82666 16 4.82666C12.5346 4.82666 9.65404 7.49205 9.38457 10.947L8.8164 18.2372L6.96985 20.771Z" stroke="white" stroke-opacity="0.64" stroke-width="2" stroke-linejoin="round"/><path d="M13.97 23.1125C13.9701 24.2506 14.8925 25.1729 16.0305 25.1731C17.1686 25.173 18.0919 24.2507 18.092 23.1125V22.8323H20.092V23.1125C20.0919 25.3552 18.2732 27.173 16.0305 27.1731C13.788 27.1729 11.9701 25.3551 11.97 23.1125V22.8323H13.97V23.1125Z" fill="white" fill-opacity="0.64"/></svg>
+      <span>Mensagens</span>
+    </div>
+    <div class="bn-item">
+      <svg viewBox="0 0 32 32" fill="none"><path d="M16 16.7201C19.1821 16.7201 21.7618 14.1405 21.7618 10.9583C21.7618 7.77618 19.1821 5.19653 16 5.19653C12.8178 5.19653 10.2382 7.77618 10.2382 10.9583C10.2382 14.1405 12.8178 16.7201 16 16.7201Z" stroke="white" stroke-opacity="0.64" stroke-width="2" stroke-linejoin="round"/><path d="M16.0015 18.6011C21.4943 18.6013 24.9075 22.6023 26.0659 26.8032H23.98C22.8753 23.4388 20.1122 20.6013 16.0015 20.6011H15.9995C11.8885 20.6011 9.12492 23.4387 8.02002 26.8032H5.93311C7.09162 22.6021 10.5063 18.6011 15.9995 18.6011H16.0015Z" fill="white" fill-opacity="0.64"/></svg>
+      <span>Perfil</span>
+    </div>
+    <div class="home-bar"></div>
+  </div>
+
+</div>
+
+<script>
+// ===== STATE =====
+const S = {
+  tab: 'paravoce',     // current active tab
+  plcRed: false,        // PLC button turned red?
+  plcTimer: null,
+  panelOpen: false,     // episodes panel
+  epIndex: 0,           // current episode (0-3)
+  // swipe tracking
+  sx: 0, sy: 0, sDir: null,
+};
+
+// ===== ELEMENTS =====
+const $slider   = document.getElementById('tabSlider');
+const $navScroll = document.getElementById('navScroll');
+const $retArrow  = document.getElementById('returnArrow');
+const $strip     = document.getElementById('bottomStrip');
+const $epPanel   = document.getElementById('epPanel');
+const $msWrapper = document.getElementById('msWrapper');
+const $verMais   = document.getElementById('verMaisBtn');
+const $msPage    = document.getElementById('msPage');
+
+// ===== NAV SCROLLING =====
+function scrollNavTo(tabName) {
+  const el = document.querySelector(`[data-tab="${tabName}"]`);
+  if (!el) return;
+  const left = el.offsetLeft - $navScroll.clientWidth / 2 + el.offsetWidth / 2;
+  $navScroll.scrollTo({ left, behavior: 'smooth' });
+}
+
+function setActiveTab(tabName) {
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  const el = document.querySelector(`[data-tab="${tabName}"]`);
+  if (el) el.classList.add('active');
+}
+
+// ===== SWITCH TABS =====
+function goToMiniSeries() {
+  S.tab = 'miniseries';
+  $slider.style.transform = 'translateX(-414px)';
+  setActiveTab('miniseries');
+  scrollNavTo('miniseries');
+  $retArrow.style.display = 'flex';
+  closePanel();
+}
+
+function goBack() {
+  S.tab = 'paravoce';
+  $slider.style.transform = 'translateX(0)';
+  setActiveTab('paravoce');
+  scrollNavTo('paravoce');
+  $retArrow.style.display = 'none';
+  // restart PLC timer
+  resetPlc();
+  startPlcTimer();
+}
+
+// ===== STRIP TIMER =====
+function startPlcTimer() {
+  S.plcTimer = setTimeout(() => {
+    S.plcRed = true;
+    $strip.classList.add('active');
+  }, 3000);
+}
+
+function resetPlc() {
+  clearTimeout(S.plcTimer);
+  S.plcRed = false;
+  $strip.classList.remove('active');
+}
+
+function onStripClick() {
+  // Only works when strip is active (after 3s timer)
+  if (!S.plcRed) return;
+  goToMiniSeries();
+}
+
+// ===== EPISODES PANEL =====
+function togglePanel() {
+  if (S.panelOpen) closePanel(); else openPanel();
+}
+
+function openPanel() {
+  S.panelOpen = true;
+  $epPanel.classList.add('open');
+  $msWrapper.classList.add('pushed');
+  $verMais.classList.add('hidden');
+  document.querySelector('.phone-frame').classList.add('panel-active');
+}
+
+function closePanel() {
+  S.panelOpen = false;
+  $epPanel.classList.remove('open');
+  $msWrapper.classList.remove('pushed');
+  document.querySelector('.phone-frame').classList.remove('panel-active');
+  $verMais.classList.remove('hidden');
+}
+
+// Click on ms-wrapper to close panel (but NOT on ver-mais btn)
+$msWrapper.addEventListener('click', (e) => {
+  // Only close if panel is open AND click wasn't on ver-mais button
+  if (S.panelOpen && !e.target.closest('.ver-mais')) {
+    closePanel();
+  }
+});
+
+// ===== HORIZONTAL SWIPE (episodes in MiniSéries) =====
+$msPage.addEventListener('touchstart', swStart, { passive: true });
+$msPage.addEventListener('touchmove', swMove, { passive: true });
+$msPage.addEventListener('touchend', swEnd);
+$msPage.addEventListener('mousedown', swStart);
+$msPage.addEventListener('mousemove', swMove);
+$msPage.addEventListener('mouseup', swEnd);
+
+function swStart(e) {
+  const p = e.touches ? e.touches[0] : e;
+  S.sx = p.clientX; S.sy = p.clientY; S.sDir = null;
+}
+function swMove(e) {
+  if (!S.sx) return;
+  const p = e.touches ? e.touches[0] : e;
+  if (!S.sDir && (Math.abs(p.clientX - S.sx) > 10 || Math.abs(p.clientY - S.sy) > 10)) {
+    S.sDir = Math.abs(p.clientX - S.sx) > Math.abs(p.clientY - S.sy) ? 'h' : 'v';
+  }
+}
+function swEnd(e) {
+  if (!S.sx) return;
+  const p = e.changedTouches ? e.changedTouches[0] : e;
+  const dx = p.clientX - S.sx;
+  if (S.sDir === 'h' && Math.abs(dx) > 50 && !S.panelOpen) {
+    if (dx < 0 && S.epIndex < 3) { S.epIndex++; updateDots(); }
+    else if (dx > 0 && S.epIndex > 0) { S.epIndex--; updateDots(); }
+  }
+  S.sx = 0; S.sy = 0; S.sDir = null;
+}
+
+function updateDots() {
+  document.querySelectorAll('.ep-dot').forEach((d, i) => {
+    d.classList.toggle('active', i === S.epIndex);
+  });
+}
+
+// ===== INIT =====
+(function init() {
+  setTimeout(() => {
+    scrollNavTo('paravoce');
+    startPlcTimer();
+  }, 150);
+})();
+</script>
+
+</body>
+</html>

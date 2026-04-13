@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>短剧内流 Demo</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+
+:root{
+  --brand:#FF4906;--white:#FFF;--black:#000;
+  --t1:#FFF;--t2:rgba(255,255,255,.88);--t3:rgba(255,255,255,.64);--t4:rgba(255,255,255,.4);
+  --pill:rgba(62,62,62,.4);--card:rgba(255,255,255,.12);--border:rgba(255,255,255,.24);
+  --shadow:0 .5px 2px rgba(0,0,0,.3);--shadow2:0 1px 2px rgba(0,0,0,.2);
+  --f:'Roboto',sans-serif;
+}
+
+body{font-family:var(--f);background:#0a0a0a;display:flex;justify-content:center;align-items:center;min-height:100vh;overflow:hidden}
+
+/* Phone */
+.phone{width:414px;height:896px;background:var(--black);position:relative;overflow:hidden;border-radius:44px;box-shadow:0 0 0 3px #222,0 0 0 6px #111,0 30px 100px rgba(0,0,0,.7)}
+@media(max-width:450px){.phone{width:100vw;height:100vh;height:100dvh;border-radius:0;box-shadow:none}}
+
+/* Screens */
+.scr{position:absolute;inset:0;opacity:0;pointer-events:none;will-change:transform,opacity;z-index:1}
+.scr.on{opacity:1;pointer-events:auto;z-index:10}
+
+/* Animations */
+@keyframes slideR{from{transform:translateX(100%)}to{transform:translateX(0)}}
+@keyframes slideL{from{transform:translateX(0)}to{transform:translateX(-30%);opacity:.5}}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes slideDown{from{transform:translateY(0)}to{transform:translateY(100%)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes fadeOut{from{opacity:1}to{opacity:0}}
+@keyframes pulse{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(-8px);opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+
+.a-sr{animation:slideR .3s ease-out forwards}
+.a-sl{animation:slideL .3s ease-out forwards}
+.a-su{animation:slideUp .7s cubic-bezier(.25,.46,.45,.94) forwards}
+.a-sd{animation:slideDown .7s cubic-bezier(.25,.46,.45,.94) forwards}
+.a-fi{animation:fadeIn .35s ease forwards}
+.a-fo{animation:fadeOut .3s ease forwards}
+
+/* Background images as "video" */
+.vbg{position:absolute;inset:0;width:100%;height:calc(100% - 84px);object-fit:cover;z-index:1}
+.vbg.full{height:100%}
+
+/* Gradient overlays */
+.gt{position:absolute;top:0;left:0;right:0;height:112px;background:linear-gradient(to bottom,rgba(0,0,0,.18),transparent);z-index:50;pointer-events:none}
+.gb{position:absolute;bottom:84px;left:0;right:0;height:260px;background:linear-gradient(to bottom,transparent,rgba(0,0,0,.55));z-index:50;pointer-events:none}
+
+/* Status bar */
+.sb{position:absolute;top:0;left:0;right:0;height:44px;display:flex;align-items:center;justify-content:space-between;padding:14px 20px 0;z-index:100;color:#fff;font-size:15px;font-weight:600;letter-spacing:-.3px}
+.sb-r{display:flex;gap:5px;align-items:center}
+.sb-r svg{height:12px}
+
+/* Top Nav */
+.tn{position:absolute;top:44px;left:0;right:0;height:44px;display:flex;align-items:center;z-index:90}
+.tn-s{display:flex;gap:16px;align-items:center;padding:0 52px 0 12px;white-space:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,#000 72%,transparent)}
+.tn-s::-webkit-scrollbar{display:none}
+.nt{font-size:18px;font-weight:700;color:#fff;opacity:.64;text-shadow:var(--shadow2);cursor:pointer;flex-shrink:0;position:relative;padding:9px 0;transition:opacity .2s}
+.nt.on{opacity:1}
+.nt.on::after{content:'';position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:16px;height:3px;background:#fff;border-radius:.5px;box-shadow:0 .5px 2px rgba(0,0,0,.32)}
+.nt .live{position:absolute;top:0;right:-22px;background:red;font-size:9px;font-weight:700;padding:1px 4px 2px;border-radius:500px}
+.tn-r{position:absolute;right:6px;top:2px;display:flex;align-items:center}
+.nib{width:40px;height:40px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+
+/* Sidebar */
+.side{position:absolute;right:4px;bottom:180px;z-index:60;display:flex;flex-direction:column;align-items:center;gap:4px}
+.s-av{width:48px;height:48px;border-radius:50%;border:2px solid #fff;overflow:hidden;margin-bottom:4px;position:relative;background:#444}
+.s-av img{width:100%;height:100%;object-fit:cover}
+.s-fb{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);background:#FF421C;color:#fff;font-size:11px;font-weight:500;padding:2px 14px;border-radius:16px;white-space:nowrap}
+.s-it{display:flex;flex-direction:column;align-items:center;padding:4px;cursor:pointer}
+.s-it svg{width:32px;height:32px;filter:drop-shadow(var(--shadow))}
+.s-ct{font-size:12px;font-weight:700;color:#fff;text-shadow:var(--shadow);letter-spacing:-.3px;margin-top:1px}
+.mdisc{width:36px;height:36px;border-radius:50%;background:conic-gradient(from 0deg,#333,#555,#333,#555,#333);display:flex;align-items:center;justify-content:center;animation:spin 4s linear infinite;margin-top:8px}
+.mdisc i{width:14px;height:14px;border-radius:50%;background:#222;border:2px solid #444}
+
+/* Bottom info */
+.binfo{position:absolute;bottom:96px;left:12px;right:68px;z-index:60}
+.bn{font-size:16px;font-weight:500;color:#fff;text-shadow:var(--shadow);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.cb{background:var(--card);border-radius:6px;padding:2px 6px;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500}
+.cb svg{width:14px;height:14px}
+.vd{font-size:15px;color:var(--t2);text-shadow:var(--shadow);line-height:21px;display:flex;gap:4px}
+.vd-m{color:var(--t3);font-weight:500;flex-shrink:0;cursor:pointer}
+
+/* Episode dots */
+.edots{display:flex;gap:6px;align-items:center;justify-content:center;position:absolute;bottom:152px;left:0;right:0;z-index:60}
+.ed{width:5px;height:5px;border-radius:30px;background:rgba(255,255,255,.5);transition:.3s}
+.ed.on{width:15px;background:#fff}
+.ed.dm{opacity:.5}
+
+/* Ver mais pill */
+.vmp{position:absolute;top:100px;left:50%;transform:translateX(-50%);z-index:60;background:var(--pill);border-radius:20px;padding:8px 12px;display:flex;align-items:center;gap:2px;cursor:pointer;font-size:14px;font-weight:500;color:#fff;transition:transform .15s,background .15s}
+.vmp:active{transform:translateX(-50%) scale(.95);background:rgba(62,62,62,.6)}
+.vmp svg{width:16px;height:16px}
+
+/* Tab bar */
+.tb{position:absolute;bottom:0;left:0;right:0;height:84px;background:var(--black);z-index:80}
+.tb-i{height:50px;display:flex;align-items:center;justify-content:space-around;border-top:.5px solid var(--border);padding:0 12px}
+.ti{display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;flex:1}
+.ti svg{width:26px;height:26px;opacity:.7}
+.ti.on svg{opacity:1}
+.tl{font-size:11px;font-weight:500;color:var(--t3)}
+.ti.on .tl{color:#fff;font-weight:700;letter-spacing:-.3px}
+.tp{width:48px;height:48px;display:flex;align-items:center;justify-content:center;margin-top:-8px}
+.tp svg{width:38px;height:38px;opacity:1!important}
+.hi{height:34px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:9px}
+.hi-b{width:134px;height:5px;background:#fff;border-radius:100px}
+
+/* Timer bar */
+.tmr{position:absolute;top:86px;left:0;right:0;height:2px;z-index:100}
+.tmr-f{height:100%;background:var(--brand);width:0%;transition:width .1s linear}
+
+/* Screen 2 guide */
+.g-ov{position:absolute;bottom:130px;left:0;right:0;z-index:70;display:flex;flex-direction:column;align-items:center;gap:16px}
+.g-tx{font-size:16px;font-weight:700;color:#fff;text-align:center;text-shadow:var(--shadow2);line-height:1.4}
+.g-btn{background:rgba(255,255,255,.88);color:#1f1f1f;font-size:16px;font-weight:500;padding:11px 20px;border-radius:24px;border:none;cursor:pointer;display:flex;align-items:center;gap:6px;transition:transform .15s,background .15s;font-family:var(--f)}
+.g-btn:active{transform:scale(.95);background:rgba(255,255,255,.7)}
+.g-btn svg{width:16px;height:16px}
+.sh{display:flex;align-items:center;gap:6px;color:var(--t4);font-size:14px;animation:pulse 2s ease-in-out infinite;position:absolute;bottom:100px;left:0;right:0;justify-content:center;z-index:70}
+.sh svg{width:20px;height:20px;opacity:.8}
+
+/* Screen 4 */
+.mh{position:absolute;top:92px;left:0;right:0;z-index:60;padding:0 19px}
+.ab{display:flex;gap:8px;margin-bottom:16px}
+.abtn{flex:1;height:48px;border-radius:6px;display:flex;align-items:center;gap:6px;padding:0 10px;cursor:pointer;background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.08);transition:background .2s}
+.abtn:active{background:rgba(255,255,255,.18)}
+.abtn svg{width:28px;height:28px;flex-shrink:0}
+.abtn span{font-size:14px;font-weight:500;color:#fff}
+.abtn .arr{margin-left:auto;width:20px;height:20px;opacity:.5}
+
+.ps{background:var(--card);border-radius:6px;padding:14px 0;overflow:hidden}
+.ps-t{font-size:16px;font-weight:500;color:#fff;padding:0 9px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.ps-t svg{width:24px;height:24px;opacity:.5;cursor:pointer}
+.ps-s{display:flex;gap:8px;padding:0 9px;overflow-x:auto;scrollbar-width:none}
+.ps-s::-webkit-scrollbar{display:none}
+.pi{flex-shrink:0;width:75px;cursor:pointer}
+.pt{width:75px;height:100px;border-radius:8px;overflow:hidden;position:relative;margin-bottom:4px}
+.pt img{width:100%;height:100%;object-fit:cover}
+.pt .en{position:absolute;top:0;left:0;width:16px;height:16px;border-radius:8px 0 6px 0;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:500;color:#fff}
+.pl{font-size:13px;color:var(--t4);line-height:1.15;height:30px;overflow:hidden}
+
+.mp{position:absolute;top:400px;left:0;right:0;bottom:84px;z-index:55;cursor:pointer;overflow:hidden}
+.mp img{width:100%;height:100%;object-fit:cover;opacity:.75}
+.mp-g{position:absolute;bottom:0;left:0;right:0;height:200px;background:linear-gradient(transparent,rgba(0,0,0,.6));pointer-events:none}
+.mp-i{position:absolute;bottom:60px;left:20px;right:70px;z-index:2}
+.mp-b{background:var(--card);border-radius:6px;height:40px;display:flex;align-items:center;justify-content:center;gap:6px;width:200px;cursor:pointer;margin-top:12px;transition:background .2s}
+.mp-b:active{background:rgba(200,200,200,.35)}
+.mp-b span{font-size:15px;font-weight:500;color:#fff;text-shadow:var(--shadow2)}
+.mp-b svg{width:16px;height:16px}
+
+/* Play indicator overlay */
+.play-ind{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:55;width:64px;height:64px;background:rgba(0,0,0,.4);border-radius:50%;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .3s;pointer-events:none}
+.play-ind.show{opacity:1}
+.play-ind svg{width:28px;height:28px;margin-left:4px}
+
+/* Debug */
+.dbg{position:fixed;bottom:10px;right:10px;z-index:9999;display:flex;gap:4px;opacity:.7;transition:opacity .3s}
+.dbg:hover{opacity:1}
+.db{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:11px;font-weight:700;border:1px solid rgba(255,255,255,.15);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.db.on{background:var(--brand);border-color:var(--brand)}
+@media(max-width:450px){.dbg{bottom:4px;right:4px}}
+
+/* Shimmer for "video" feel */
+.vshim::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.02) 50%,transparent 70%);background-size:200% 100%;animation:shimmer 8s ease-in-out infinite;pointer-events:none;z-index:2}
+</style>
+</head>
+<body>
+
+<div class="phone" id="app">
+
+<!-- ====== SCREEN 1: 信息流短剧 ====== -->
+<div class="scr on" id="s1">
+  <video class="vbg" src="https://files.catbox.moe/94eu8j.mp4" autoplay muted loop playsinline></video>
+  <div class="gt"></div><div class="gb"></div>
+  <div class="tmr"><div class="tmr-f" id="tf"></div></div>
+
+  <div class="sb"><span>9:41</span><div class="sb-r"><svg viewBox="0 0 17 12" fill="#fff"><rect x="0" y="3" width="3" height="9" rx=".5" opacity=".4"/><rect x="4.5" y="2" width="3" height="10" rx=".5" opacity=".6"/><rect x="9" y=".5" width="3" height="11.5" rx=".5" opacity=".8"/><rect x="13.5" width="3" height="12" rx=".5"/></svg><svg viewBox="0 0 16 12" fill="#fff"><path d="M8 1.5C5.5 1.5 3.3 2.5 1.7 4l1.4 1.4C4.4 4.2 6.1 3.5 8 3.5s3.6.7 4.9 1.9L14.3 4C12.7 2.5 10.5 1.5 8 1.5zM8 5.5c-1.5 0-2.8.6-3.8 1.5L5.6 8.4c.7-.7 1.5-1 2.4-1s1.7.3 2.4 1l1.4-1.4C10.8 6.1 9.5 5.5 8 5.5zM8 9.5c-.6 0-1.1.2-1.4.6L8 11.5l1.4-1.4C9.1 9.7 8.6 9.5 8 9.5z"/></svg><svg viewBox="0 0 25 12" fill="#fff"><rect x="0" y=".5" width="22" height="11" rx="2" stroke="#fff" stroke-width="1" fill="none" opacity=".4"/><rect x="1.5" y="2" width="17" height="8" rx="1"/><rect x="23" y="3.5" width="2" height="5" rx="1" opacity=".4"/></svg></div></div>
+
+  <div class="tn">
+    <div class="tn-s">
+      <div class="nt" onclick="go(3,'sr')">Curta</div>
+      <div class="nt">Loja</div>
+      <div class="nt" style="padding-right:26px">Seguindo<span class="live">LIVE</span></div>
+      <div class="nt on">Para você</div>
+    </div>
+    <div class="tn-r"><div class="nib"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M18.5 9C23.7467 9 28 13.2533 28 18.5C28 20.7408 27.2215 22.7984 25.9238 24.4229L31.6807 29.7666L30.3203 31.2324L24.5215 25.8477C22.8824 27.1925 20.7856 28 18.5 28C13.2533 28 9 23.7467 9 18.5C9 13.2533 13.2533 9 18.5 9ZM18.5 11C14.3579 11 11 14.3579 11 18.5C11 22.6421 14.3579 26 18.5 26C22.6421 26 26 22.6421 26 18.5C26 14.3579 22.6421 11 18.5 11Z" fill="white"/></svg></div></div>
+  </div>
+
+  <div class="side">
+    <div class="s-av"><img src="https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=100" alt=""><div class="s-fb">Follow</div></div>
+    <div class="s-it" style="margin-top:12px"><svg width="32" height="32" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M30.97 8C28.27 8 25.82 9.39 24 11.1C22.19 9.39 19.73 8 17.03 8C11.44 8 6.91 13.21 6.91 18.75C6.91 30.45 19.8 37.86 23.19 39.6C23.7 39.87 24.3 39.87 24.81 39.6C28.2 37.86 41.09 30.45 41.09 18.75C41.09 13.21 36.56 8 30.97 8Z" fill="white" fill-opacity="0.9"/></svg><span class="s-ct">23.5k</span></div>
+    <div class="s-it"><svg width="32" height="32" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M24 7.93C33.29 7.93 40.82 15.12 40.82 24C40.82 32.88 33.29 40.07 24 40.07C21.6 40.07 19.32 39.59 17.26 38.73C15.15 39.71 12.62 40.27 9.72 39.99C8.79 39.9 8.51 38.71 9.11 37.99C10.05 36.86 10.66 35.57 10.97 34.17C8.6 31.4 7.18 27.86 7.18 24C7.18 15.12 14.71 7.93 24 7.93ZM14.95 22.13C13.71 22.13 12.71 23.14 12.71 24.37C12.71 25.61 13.71 26.62 14.95 26.62C16.19 26.62 17.19 25.61 17.19 24.37C17.19 23.14 16.19 22.13 14.95 22.13ZM23.92 22.13C22.68 22.13 21.68 23.14 21.68 24.37C21.68 25.61 22.68 26.62 23.92 26.62C25.16 26.62 26.16 25.61 26.16 24.37C26.16 23.14 25.16 22.13 23.92 22.13ZM32.89 22.13C31.65 22.13 30.65 23.14 30.65 24.37C30.65 25.61 31.65 26.62 32.89 26.62C34.13 26.62 35.13 25.61 35.13 24.37C35.13 23.14 34.13 22.13 32.89 22.13Z" fill="white" fill-opacity="0.9"/></svg><span class="s-ct">3.8k</span></div>
+    <div class="s-it"><svg width="32" height="32" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M22.63 9.76C22.63 7.87 24.86 6.88 26.27 8.14L41.09 21.48C42.21 22.48 42.22 24.24 41.11 25.25L26.34 38.74C24.94 40.02 22.7 39.03 22.69 37.14L22.66 30.57C17.96 32.06 13.82 34.99 10.66 38.62C9.82 39.58 8.2 39.17 8.18 37.89C8.06 27.62 13.95 19.06 22.63 15.15L22.63 9.76Z" fill="white" fill-opacity="0.9"/></svg><span class="s-ct">2.4k</span></div>
+    <div class="s-it"><svg width="32" height="32" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M34.46 37.12C35.01 37.12 35.46 37.57 35.46 38.12V39.55C35.46 40.1 35.01 40.55 34.46 40.55H13.48C12.93 40.55 12.48 40.1 12.48 39.55V38.12C12.48 37.57 12.93 37.12 13.48 37.12H34.46ZM28.18 7.45C29 7.46 29.65 8.13 29.63 8.95L29.46 15.82H36.3C38.16 15.82 39.17 18 37.96 19.42L25.77 33.71C24.9 34.72 23.33 34.73 22.46 33.72L10.05 19.44C8.83 18.02 9.83 15.82 11.7 15.82H18.82L18.64 8.95C18.62 8.13 19.28 7.45 20.1 7.45H28.18Z" fill="white" fill-opacity="0.9"/></svg></div>
+    <div class="mdisc"><div style="width:28px;height:28px;border-radius:50%;background:conic-gradient(from 90deg,#1c1017,#000 42deg,#403760 125deg,#091537 144deg,#000 225deg,#5b344c 305deg,#331d2a 327deg,#1c1017 360deg);display:flex;align-items:center;justify-content:center"><div style="width:10px;height:10px;border-radius:50%;background:#FFDC10"></div></div></div>
+  </div>
+
+  <div class="binfo">
+    <div class="bn">FrankenSten</div>
+    <div class="vd"><span>EP 98 | #Tiroteio #Conspiração #Ving...</span><span class="vd-m">Mais</span></div>
+  </div>
+
+  <div class="tb"><div class="tb-i">
+    <div class="ti on" onclick="go(1,'fi')"><svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M15.44 4.17C15.8 3.93 16.29 3.94 16.63 4.23L27.68 13.26C28 13.53 28.13 13.97 27.98 14.37C27.84 14.77 27.47 15.03 27.04 15.03H25.19V25.89C25.19 26.15 25.08 26.41 24.9 26.59C24.71 26.78 24.46 26.89 24.19 26.89H17.9V19H13.9V26.89H7.81C7.54 26.89 7.29 26.78 7.1 26.59C6.91 26.41 6.81 26.15 6.81 25.89V15.03H4.96C4.53 15.03 4.16 14.77 4.02 14.37C3.87 13.97 4 13.53 4.32 13.26L15.37 4.23L15.44 4.17Z" fill="white"/></svg><span class="tl">Início</span></div>
+    <div class="ti"><svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16 4.2C22.52 4.2 27.8 9.48 27.8 16C27.8 22.52 22.52 27.8 16 27.8C9.48 27.8 4.2 22.52 4.2 16C4.2 9.48 9.48 4.2 16 4.2ZM16 6.2C10.59 6.2 6.2 10.59 6.2 16C6.2 21.41 10.59 25.8 16 25.8C21.41 25.8 25.8 21.41 25.8 16C25.8 10.59 21.41 6.2 16 6.2ZM20.16 10.57C20.52 10.46 20.91 10.55 21.18 10.82C21.45 11.08 21.54 11.48 21.42 11.84L19.19 18.56C19.09 18.86 18.86 19.09 18.56 19.19L11.84 21.42C11.48 21.54 11.08 21.45 10.82 21.18C10.55 20.91 10.46 20.52 10.57 20.16L12.81 13.44C12.97 13.09 13.18 12.9 13.44 12.81L20.16 10.57ZM14.55 14.55L13.1 18.9L17.45 17.45L18.9 13.1L14.55 14.55Z" fill="white" fill-opacity="0.64"/></svg><span class="tl">Descobrir</span></div>
+    <div class="ti"><div class="tp"><svg width="38" height="38" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M24 5C34.49 5 43 13.51 43 24C43 34.49 34.49 43 24 43C13.51 43 5 34.49 5 24C5 13.51 13.51 5 24 5ZM24 7C14.61 7 7 14.61 7 24C7 33.39 14.61 41 24 41C33.39 41 41 33.39 41 24C41 14.61 33.39 7 24 7ZM24 16C24.83 16 25.5 16.67 25.5 17.5V22.5H30.5C31.33 22.5 32 23.17 32 24C32 24.83 31.33 25.5 30.5 25.5H25.5V30.5C25.5 31.33 24.83 32 24 32C23.17 32 22.5 31.33 22.5 30.5V25.5H17.5C16.67 25.5 16 24.83 16 24C16 23.17 16.67 22.5 17.5 22.5H22.5V17.5C22.5 16.67 23.17 16 24 16Z" fill="white"/></svg></div></div>
+    <div class="ti"><svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6.97 20.77H25.03L23.18 18.24L22.62 10.95C22.35 7.49 19.47 4.83 16 4.83C12.53 4.83 9.65 7.49 9.38 10.95L8.82 18.24L6.97 20.77Z" stroke="white" stroke-opacity="0.64" stroke-width="2" stroke-linejoin="round"/><path d="M13.97 23.11C13.97 24.25 14.89 25.17 16.03 25.17C17.17 25.17 18.09 24.25 18.09 23.11V22.83H20.09V23.11C20.09 25.36 18.27 27.17 16.03 27.17C13.79 27.17 11.97 25.36 11.97 23.11V22.83H13.97V23.11Z" fill="white" fill-opacity="0.64"/></svg><span class="tl">Mensagens</span></div>
+    <div class="ti"><svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16 16.72C19.18 16.72 21.76 14.14 21.76 10.96C21.76 7.78 19.18 5.2 16 5.2C12.82 5.2 10.24 7.78 10.24 10.96C10.24 14.14 12.82 16.72 16 16.72Z" stroke="white" stroke-opacity="0.64" stroke-width="2" stroke-linejoin="round"/><path d="M16 18.6C21.49 18.6 24.91 22.6 26.07 26.8H23.98C22.88 23.44 20.11 20.6 16 20.6H16C11.89 20.6 9.12 23.44 8.02 26.8H5.93C7.09 22.6 10.51 18.6 16 18.6Z" fill="white" fill-opacity="0.64"/></svg><span class="tl">Perfil</span></div>
+  </div><div class="hi"><div class="hi-b"></div></div></div>
+</div>
+
+<!-- ====== SCREEN 2: 15s后引导 ====== -->
+<div class="scr" id="s2">
+  <video class="vbg" src="https://files.catbox.moe/94eu8j.mp4" muted loop playsinline></video>
+  <div class="gt"></div><div class="gb"></div>
+
+  <div class="sb"><span>9:41</span><div class="sb-r"><svg viewBox="0 0 17 12" fill="#fff"><rect x="0" y="3" width="3" height="9" rx=".5" opacity=".4"/><rect x="4.5" y="2" width="3" height="10" rx=".5" opacity=".6"/><rect x="9" y=".5" width="3" height="11.5" rx=".5" opacity=".8"/><rect x="13.5" width="3" height="12" rx=".5"/></svg><svg viewBox="0 0 16 12" fill="#fff"><path d="M8 1.5C5.5 1.5 3.3 2.5 1.7 4l1.4 1.4C4.4 4.2 6.1 3.5 8 3.5s3.6.7 4.9 1.9L14.3 4C12.7 2.5 10.5 1.5 8 1.5zM8 5.5c-1.5 0-2.8.6-3.8 1.5L5.6 8.4c.7-.7 1.5-1 2.4-1s1.7.3 2.4 1l1.4-1.4C10.8 6.1 9.5 5.5 8 5.5zM8 9.5c-.6 0-1.1.2-1.4.6L8 11.5l1.4-1.4C9.1 9.7 8.6 9.5 8 9.5z"/></svg><svg viewBox="0 0 25 12" fill="#fff"><rect x="0" y=".5" width="22" height="11" rx="2" stroke="#fff" stroke-width="1" fill="none" opacity=".4"/><rect x="1.5" y="2" width="17" height="8" rx="1"/><rect x="23" y="3.5" width="2" height="5" rx="1" opacity=".4"/></svg></div></div>
+
+  <div class="tn">
+    <div class="tn-s">
+      <div class="nt" onclick="go(3,'sr')">Curta</div>
+      <div class="nt">Loja</div>
+      <div class="nt" style="padding-right:26px">Seguindo<span class="live">LIVE</span></div>
+      <div class="nt on">Para você</div>
+    </div>
+    <div class="tn-r"><div class="nib"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M18.5 9C23.7467 9 28 13.2533 28 18.5C28 20.7408 27.2215 22.7984 25.9238 24.4229L31.6807 29.7666L30.3203 31.2324L24.5215 25.8477C22.8824 27.1925 20.7856 28 18.5 28C13.2533 28 9 23.7467 9 18.5C9 13.2533 13.2533 9 18.5 9ZM18.5 11C14.3579 11 11 14.3579 11 18.5C11 22.6421 14.3579 26 18.5 26C22.6421 26 26 22.6421 26 18.5C26 14.3579 22.6421 11 18.5 11Z" fill="white"/></svg></div></div>
+  </div>
+
+  <div class="g-ov">
+    <div class="g-tx">Proximo episódio na aba "Curta"</div>
+    <button class="g-btn" onclick="go(3,'sr')">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M10.75 2.34L5.22 8L10.75 13.66" stroke="#1F1F1F" stroke-width="1.5" stroke-linecap="round"/></svg>
+      Continuar
+    </button>
+  </div>
+  <div class="sh" id="swZone">
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:16px;height:16px;opacity:0.8"><path d="M5.5 12L10 7.5L14.5 12" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 16L10 11.5L14.5 16" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/></svg>
+    <span>Deslize para continuar</span>
+  </div>
+
+  <div class="tb"><div class="tb-i">
+    <div class="ti on" onclick="go(1,'fi')"><svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M15.44 4.17C15.8 3.93 16.29 3.94 16.63 4.23L27.68 13.26C28 13.53 28.13 13.97 27.98 14.37C27.84 14.77 27.47 15.03 27.04 15.03H25.19V25.89C25.19 26.15 25.08 26.41 24.9 26.59C24.71 26.78 24.46 26.89 24.19 26.89H17.9V19H13.9V26.89H7.81C7.54 26.89 7.29 26.78 7.1 26.59C6.91 26.41 6.81 26.15 6.81 25.89V15.03H4.96C4.53 15.03 4.16 14.77 4.02 14.37C3.87 13.97 4 13.53 4.32 13.26L15.37 4.23L15.44 4.17Z" fill="white"/></svg><span class="tl">Início</span></div>
+    <div class="ti"><svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16 4.2C22.52 4.2 27.8 9.48 27.8 16C27.8 22.52 22.52 27.8 16 27.8C9.48 27.8 4.2 22.52 4.2 16C4.2 9.48 9.48 4.2 16 4.2ZM16 6.2C10.59 6.2 6.2 10.59 6.2 16C6.2 21.41 10.59 25.8 16 25.8C21.41 25.8 25.8 21.41 25.8 16C25.8 10.59 21.41 6.2 16 6.2ZM20.16 10.57C20.52 10.46 20.91 10.55 21.18 10.82C21.45 11.08 21.54 11.48 21.42 11.84L19.19 18.56C19.09 18.86 18.86 19.09 18.56 19.19L11.84 21.42C11.48 21.54 11.08 21.45 10.82 21.18C10.55 20.91 10.46 20.52 10.57 20.16L12.81 13.44C12.97 13.09 13.18 12.9 13.44 12.81L20.16 10.57ZM14.55 14.55L13.1 18.9L17.45 17.45L18.9 13.1L14.55 14.55Z" fill="white" fill-opacity="0.64"/></svg><span class="tl">Descobrir</span></div>
+    <div class="ti"><div class="tp"><svg width="38" height="38" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M24 5C34.49 5 43 13.51 43 24C43 34.49 34.49 43 24 43C13.51 43 5 34.49 5 24C5 13.51 13.51 5 24 5ZM24 7C14.61 7 7 14.61 7 24C7 33.39 14.61 41 24 41C33.39 41 41 33.39 41 24C41 14.61 33.39 7 24 7ZM24 16C24.83 16 25.5 16.67 25.5 17.5V22.5H30.5C31.33 22.5 32 23.17 32 24C32 24.83 31.33 25.5 30.5 25.5H25.5V30.5C25.5 31.33 24.83 32 24 32C23.17 32 22.5 31.33 22.5 30.5V25.5H17.5C16.67 25.5 16 24.83 16 24C16 23.17 16.67 22.5 17.5 22.5H22.5V17.5C22.5 16.67 23.17 16 24 16Z" fill="white"/></svg></div></div>
+    <div class="ti"><svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6.97 20.77H25.03L23.18 18.24L22.62 10.95C22.35 7.49 19.47 4.83 16 4.83C12.53 4.83 9.65 7.49 9.38 10.95L8.82 18.24L6.97 20.77Z" stroke="white" stroke-opacity="0.64" stroke-width="2" stroke-linejoin="round"/><path d="M13.97 23.11C13.97 24.25 14.89 25.17 16.03 25.17C17.17 25.17 18.09 24.25 18.09 23.11V22.83H20.09V23.11C20.09 25.36 18.27 27.17 16.03 27.17C13.79 27.17 11.97 25.36 11.97 23.11V22.83H13.97V23.11Z" fill="white" fill-opacity="0.64"/></svg><span class="tl">Mensagens</span></div>
+    <div class="ti"><svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16 16.72C19.18 16.72 21.76 14.14 21.76 10.96C21.76 7.78 19.18 5.2 16 5.2C12.82 5.2 10.24 7.78 10.24 10.96C10.24 14.14 12.82 16.72 16 16.72Z" stroke="white" stroke-opacity="0.64" stroke-width="2" stroke-linejoin="round"/><path d="M16 18.6C21.49 18.6 24.91 22.6 26.07 26.8H23.98C22.88 23.44 20.11 20.6 16 20.6H16C11.89 20.6 9.12 23.44 8.02 26.8H5.93C7.09 22.6 10.51 18.6 16 18.6Z" fill="white" fill-opacity="0.64"/></svg><span class="tl">Perfil</span></div>
+  </div><div class="hi"><div class="hi-b"></div></div></div>
+</div>
+
+<!-- ====== SCREEN 3: 短剧内流页面 ====== -->
+<div class="scr" id="s3">
+  <!-- Single video background for screen 3 (swipe changes src) -->
+  <div id="s3swipe" style="position:absolute;inset:0;z-index:3;overflow:hidden;bottom:84px">
+    <video id="s3video" src="https://files.catbox.moe/94eu8j.mp4" muted loop playsinline autoplay style="width:100%;height:100%;object-fit:cover"></video>
+  </div>
+  <div class="gt"></div><div class="gb"></div>
+
+  <div class="sb"><span>9:41</span><div class="sb-r"><svg viewBox="0 0 17 12" fill="#fff"><rect x="0" y="3" width="3" height="9" rx=".5" opacity=".4"/><rect x="4.5" y="2" width="3" height="10" rx=".5" opacity=".6"/><rect x="9" y=".5" width="3" height="11.5" rx=".5" opacity=".8"/><rect x="13.5" width="3" height="12" rx=".5"/></svg><svg viewBox="0 0 16 12" fill="#fff"><path d="M8 1.5C5.5 1.5 3.3 2.5 1.7 4l1.4 1.4C4.4 4.2 6.1 3.5 8 3.5s3.6.7 4.9 1.9L14.3 4C12.7 2.5 10.5 1.5 8 1.5zM8 5.5c-1.5 0-2.8.6-3.8 1.5L5.6 8.4c.7-.7 1.5-1 2.4-1s1.7.3 2.4 1l1.4-1.4C10.8 6.1 9.5 5.5 8 5.5zM8 9.5c-.6 0-1.1.2-1.4.6L8 11.5l1.4-1.4C9.1 9.7 8.6 9.5 8 9.5z"/></svg><svg viewBox="0 0 25 12" fill="#fff"><rect x="0" y=".5" width="22" height="11" rx="2" stroke="#fff" stroke-width="1" fill="none" opacity=".4"/><rect x="1.5" y="2" width="17" height="8" rx="1"/><rect x="23" y="3.5" width="2" height="5" rx="1" opacity=".4"/></svg></div></div>
+
+  <div class="tn">
+    <div class="tn-s" id="ns3">
+      <div class="nt">Brasileirão</div>
+      <div class="nt">Estrela</div>
+      <div class="nt">A Fazenda</div>
+      <div class="nt">Live</div>
+      <div class="nt on">Curta</div>
+      <div class="nt">Loja</div>
+      <div class="nt">Seguindo</div>
+      <div class="nt">Para você</div>
+    </div>
+    <div class="tn-r">
+      <div class="nib" id="navReturnBtn" onclick="goBackToParaVoce()"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="20" r="10" fill="white"/><path d="M18 16l4 4-4 4" stroke="#1F1F1F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="nib"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M18.5 9C23.7467 9 28 13.2533 28 18.5C28 20.7408 27.2215 22.7984 25.9238 24.4229L31.6807 29.7666L30.3203 31.2324L24.5215 25.8477C22.8824 27.1925 20.7856 28 18.5 28C13.2533 28 9 23.7467 9 18.5C9 13.2533 13.2533 9 18.5 9ZM18.5 11C14.3579 11 11 14.3579 11 18.5C11 22.6421 14.3579 26 18.5 26C22.6421 26 26 22.6421 26 18.5C26 14.3579 22.6421 11 18.5 11Z" fill="white"/></svg></div>
+    </div>
+  </div>
+
+  <div class="vmp" id="verMaisBtn" onclick="toggleDrawer()" style="left:50%;transform:translateX(-50%)"><span id="verMaisText">Ver mais</span> <svg id="verMaisArrow" viewBox="0 0 16 16" fill="none" style="transition:transform .3s"><path d="M6 4l4 4-4 4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+
+  <div class="edots"><div class="ed dm"></div><div class="ed"></div><div class="ed on"></div><div class="ed"></div><div class="ed dm"></div></div>
+
+  <div class="side">
+    <div class="s-av"><img src="https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=100" alt=""><div class="s-fb">Follow</div></div>
+    <div class="s-it" style="margin-top:12px"><svg width="32" height="32" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M30.97 8C28.27 8 25.82 9.39 24 11.1C22.19 9.39 19.73 8 17.03 8C11.44 8 6.91 13.21 6.91 18.75C6.91 30.45 19.8 37.86 23.19 39.6C23.7 39.87 24.3 39.87 24.81 39.6C28.2 37.86 41.09 30.45 41.09 18.75C41.09 13.21 36.56 8 30.97 8Z" fill="white" fill-opacity="0.9"/></svg><span class="s-ct">23.5k</span></div>
+    <div class="s-it"><svg width="32" height="32" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M24 7.93C33.29 7.93 40.82 15.12 40.82 24C40.82 32.88 33.29 40.07 24 40.07C21.6 40.07 19.32 39.59 17.26 38.73C15.15 39.71 12.62 40.27 9.72 39.99C8.79 39.9 8.51 38.71 9.11 37.99C10.05 36.86 10.66 35.57 10.97 34.17C8.6 31.4 7.18 27.86 7.18 24C7.18 15.12 14.71 7.93 24 7.93ZM14.95 22.13C13.71 22.13 12.71 23.14 12.71 24.37C12.71 25.61 13.71 26.62 14.95 26.62C16.19 26.62 17.19 25.61 17.19 24.37C17.19 23.14 16.19 22.13 14.95 22.13ZM23.92 22.13C22.68 22.13 21.68 23.14 21.68 24.37C21.68 25.61 22.68 26.62 23.92 26.62C25.16 26.62 26.16 25.61 26.16 24.37C26.16 23.14 25.16 22.13 23.92 22.13ZM32.89 22.13C31.65 22.13 30.65 23.14 30.65 24.37C30.65 25.61 31.65 26.62 32.89 26.62C34.13 26.62 35.13 25.61 35.13 24.37C35.13 23.14 34.13 22.13 32.89 22.13Z" fill="white" fill-opacity="0.9"/></svg><span class="s-ct">3.8k</span></div>
+    <div class="s-it"><svg width="32" height="32" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M22.63 9.76C22.63 7.87 24.86 6.88 26.27 8.14L41.09 21.48C42.21 22.48 42.22 24.24 41.11 25.25L26.34 38.74C24.94 40.02 22.7 39.03 22.69 37.14L22.66 30.57C17.96 32.06 13.82 34.99 10.66 38.62C9.82 39.58 8.2 39.17 8.18 37.89C8.06 27.62 13.95 19.06 22.63 15.15L22.63 9.76Z" fill="white" fill-opacity="0.9"/></svg><span class="s-ct">2.4k</span></div>
+    <div class="s-it"><svg width="32" height="32" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M34.46 37.12C35.01 37.12 35.46 37.57 35.46 38.12V39.55C35.46 40.1 35.01 40.55 34.46 40.55H13.48C12.93 40.55 12.48 40.1 12.48 39.55V38.12C12.48 37.57 12.93 37.12 13.48 37.12H34.46ZM28.18 7.45C29 7.46 29.65 8.13 29.63 8.95L29.46 15.82H36.3C38.16 15.82 39.17 18 37.96 19.42L25.77 33.71C24.9 34.72 23.33 34.73 22.46 33.72L10.05 19.44C8.83 18.02 9.83 15.82 11.7 15.82H18.82L18.64 8.95C18.62 8.13 19.28 7.45 20.1 7.45H28.18Z" fill="white" fill-opacity="0.9"/></svg></div>
+    <div class="mdisc"><div style="width:28px;height:28px;border-radius:50%;background:conic-gradient(from 90deg,#1c1017,#000 42deg,#403760 125deg,#091537 144deg,#000 225deg,#5b344c 305deg,#331d2a 327deg,#1c1017 360deg);display:flex;align-items:center;justify-content:center"><div style="width:10px;height:10px;border-radius:50%;background:#FFDC10"></div></div></div>
+  </div>
+
+  <div class="binfo">
+    <div class="bn">FrankenSten <span class="cb"><svg viewBox="0 0 14 14" fill="none"><rect x="1" y="1" width="5" height="5" rx="1" stroke="#fff" stroke-width="1.2"/><rect x="8" y="1" width="5" height="5" rx="1" stroke="#fff" stroke-width="1.2"/><rect x="1" y="8" width="5" height="5" rx="1" stroke="#fff" stroke-width="1.2"/><rect x="8" y="8" width="5" height="5" rx="1" stroke="#fff" stroke-width="1.2"/></svg>Curta <svg viewBox="0 0 10 10" fill="#fff" style="width:10px;height:10px;opacity:.6"><path d="M3 2l4 3-4 3z"/></svg></span></div>
+    <div class="vd"><span>EP 98 | #Tiroteio #Conspiração #Ving...</span><span class="vd-m">Mais</span></div>
+  </div>
+
+  <!-- Click-outside backdrop for drawer -->
+  <div id="s4clickout" style="position:absolute;inset:0;z-index:72;display:none" onclick="hideDrawer()"></div>
+  <!-- DRAWER (Screen 4) - black bg panel, initially hidden above with opacity 0 -->
+  <div id="s4drawer" style="position:absolute;top:88px;left:0;right:0;z-index:75;background:#000;padding:20px 19px 16px;transform:translateY(-110%);opacity:0;pointer-events:none;transition:transform .55s cubic-bezier(.25,.46,.45,.94),opacity .4s ease">
+    <div class="ab">
+      <div class="abtn">
+        <svg viewBox="0 0 28 28" fill="none"><rect x="3" y="3" width="9" height="9" rx="1.5" stroke="#fff" stroke-width="1.7"/><rect x="16" y="3" width="9" height="9" rx="1.5" stroke="#fff" stroke-width="1.7"/><rect x="3" y="16" width="9" height="9" rx="1.5" stroke="#fff" stroke-width="1.7"/><rect x="16" y="16" width="9" height="9" rx="1.5" stroke="#fff" stroke-width="1.7"/></svg>
+        <span>Todos os curtas</span>
+      </div>
+      <div class="abtn">
+        <svg viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="10" stroke="#fff" stroke-width="1.7"/><path d="M14 8v6l4 2" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <span>Histórico</span>
+        <svg class="arr" viewBox="0 0 20 20" fill="none"><path d="M7 5l5 5-5 5" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </div>
+    </div>
+    <div class="ps" style="margin-top:16px">
+      <div class="ps-t">Populares <svg viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></div>
+      <div class="ps-s">
+        <div class="pi"><div class="pt"><div style="width:100%;height:100%;background:linear-gradient(135deg, #e74c3c, #8e44ad)"></div><div class="en" style="background:red">1</div></div><div class="pl">Faxineiro e Mestre</div></div>
+        <div class="pi"><div class="pt"><div style="width:100%;height:100%;background:linear-gradient(135deg, #2c3e50, #3498db)"></div><div class="en" style="background:#FF421C">2</div></div><div class="pl">A vingança do genro</div></div>
+        <div class="pi"><div class="pt"><div style="width:100%;height:100%;background:linear-gradient(135deg, #f39c12, #e74c3c)"></div><div class="en" style="background:#FF8400">3</div></div><div class="pl">Vitória na guerra</div></div>
+        <div class="pi"><div class="pt"><div style="width:100%;height:100%;background:linear-gradient(135deg, #9b59b6, #e91e63)"></div><div class="en" style="background:rgba(0,0,0,.32)">4</div></div><div class="pl">Pop Star</div></div>
+        <div class="pi"><div class="pt"><div style="width:100%;height:100%;background:linear-gradient(135deg, #1abc9c, #2980b9)"></div><div class="en" style="background:rgba(0,0,0,.32)">5</div></div><div class="pl">Case-se com meu</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tb"><div class="tb-i">
+    <div class="ti on" onclick="go(1,'fi')"><svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M15.44 4.17C15.8 3.93 16.29 3.94 16.63 4.23L27.68 13.26C28 13.53 28.13 13.97 27.98 14.37C27.84 14.77 27.47 15.03 27.04 15.03H25.19V25.89C25.19 26.15 25.08 26.41 24.9 26.59C24.71 26.78 24.46 26.89 24.19 26.89H17.9V19H13.9V26.89H7.81C7.54 26.89 7.29 26.78 7.1 26.59C6.91 26.41 6.81 26.15 6.81 25.89V15.03H4.96C4.53 15.03 4.16 14.77 4.02 14.37C3.87 13.97 4 13.53 4.32 13.26L15.37 4.23L15.44 4.17Z" fill="white"/></svg><span class="tl">Início</span></div>
+    <div class="ti"><svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16 4.2C22.52 4.2 27.8 9.48 27.8 16C27.8 22.52 22.52 27.8 16 27.8C9.48 27.8 4.2 22.52 4.2 16C4.2 9.48 9.48 4.2 16 4.2ZM16 6.2C10.59 6.2 6.2 10.59 6.2 16C6.2 21.41 10.59 25.8 16 25.8C21.41 25.8 25.8 21.41 25.8 16C25.8 10.59 21.41 6.2 16 6.2ZM20.16 10.57C20.52 10.46 20.91 10.55 21.18 10.82C21.45 11.08 21.54 11.48 21.42 11.84L19.19 18.56C19.09 18.86 18.86 19.09 18.56 19.19L11.84 21.42C11.48 21.54 11.08 21.45 10.82 21.18C10.55 20.91 10.46 20.52 10.57 20.16L12.81 13.44C12.97 13.09 13.18 12.9 13.44 12.81L20.16 10.57ZM14.55 14.55L13.1 18.9L17.45 17.45L18.9 13.1L14.55 14.55Z" fill="white" fill-opacity="0.64"/></svg><span class="tl">Descobrir</span></div>
+    <div class="ti"><div class="tp"><svg width="38" height="38" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M24 5C34.49 5 43 13.51 43 24C43 34.49 34.49 43 24 43C13.51 43 5 34.49 5 24C5 13.51 13.51 5 24 5ZM24 7C14.61 7 7 14.61 7 24C7 33.39 14.61 41 24 41C33.39 41 41 33.39 41 24C41 14.61 33.39 7 24 7ZM24 16C24.83 16 25.5 16.67 25.5 17.5V22.5H30.5C31.33 22.5 32 23.17 32 24C32 24.83 31.33 25.5 30.5 25.5H25.5V30.5C25.5 31.33 24.83 32 24 32C23.17 32 22.5 31.33 22.5 30.5V25.5H17.5C16.67 25.5 16 24.83 16 24C16 23.17 16.67 22.5 17.5 22.5H22.5V17.5C22.5 16.67 23.17 16 24 16Z" fill="white"/></svg></div></div>
+    <div class="ti"><svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6.97 20.77H25.03L23.18 18.24L22.62 10.95C22.35 7.49 19.47 4.83 16 4.83C12.53 4.83 9.65 7.49 9.38 10.95L8.82 18.24L6.97 20.77Z" stroke="white" stroke-opacity="0.64" stroke-width="2" stroke-linejoin="round"/><path d="M13.97 23.11C13.97 24.25 14.89 25.17 16.03 25.17C17.17 25.17 18.09 24.25 18.09 23.11V22.83H20.09V23.11C20.09 25.36 18.27 27.17 16.03 27.17C13.79 27.17 11.97 25.36 11.97 23.11V22.83H13.97V23.11Z" fill="white" fill-opacity="0.64"/></svg><span class="tl">Mensagens</span></div>
+    <div class="ti"><svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16 16.72C19.18 16.72 21.76 14.14 21.76 10.96C21.76 7.78 19.18 5.2 16 5.2C12.82 5.2 10.24 7.78 10.24 10.96C10.24 14.14 12.82 16.72 16 16.72Z" stroke="white" stroke-opacity="0.64" stroke-width="2" stroke-linejoin="round"/><path d="M16 18.6C21.49 18.6 24.91 22.6 26.07 26.8H23.98C22.88 23.44 20.11 20.6 16 20.6H16C11.89 20.6 9.12 23.44 8.02 26.8H5.93C7.09 22.6 10.51 18.6 16 18.6Z" fill="white" fill-opacity="0.64"/></svg><span class="tl">Perfil</span></div>
+  </div><div class="hi"><div class="hi-b"></div></div></div>
+</div>
+<div class="scr" id="s5">
+  <video class="vbg" src="https://files.catbox.moe/e9nbo2.mp4" muted loop playsinline style="filter:hue-rotate(30deg) brightness(0.9)"></video>
+  <div class="gt"></div><div class="gb"></div>
+
+  <div class="sb"><span>9:41</span><div class="sb-r"><svg viewBox="0 0 17 12" fill="#fff"><rect x="0" y="3" width="3" height="9" rx=".5" opacity=".4"/><rect x="4.5" y="2" width="3" height="10" rx=".5" opacity=".6"/><rect x="9" y=".5" width="3" height="11.5" rx=".5" opacity=".8"/><rect x="13.5" width="3" height="12" rx=".5"/></svg><svg viewBox="0 0 16 12" fill="#fff"><path d="M8 1.5C5.5 1.5 3.3 2.5 1.7 4l1.4 1.4C4.4 4.2 6.1 3.5 8 3.5s3.6.7 4.9 1.9L14.3 4C12.7 2.5 10.5 1.5 8 1.5zM8 5.5c-1.5 0-2.8.6-3.8 1.5L5.6 8.4c.7-.7 1.5-1 2.4-1s1.7.3 2.4 1l1.4-1.4C10.8 6.1 9.5 5.5 8 5.5zM8 9.5c-.6 0-1.1.2-1.4.6L8 11.5l1.4-1.4C9.1 9.7 8.6 9.5 8 9.5z"/></svg><svg viewBox="0 0 25 12" fill="#fff"><rect x="0" y=".5" width="22" height="11" rx="2" stroke="#fff" stroke-width="1" fill="none" opacity=".4"/><rect x="1.5" y="2" width="17" height="8" rx="1"/><rect x="23" y="3.5" width="2" height="5" rx="1" opacity=".4"/></svg></div></div>
+
+  <div class="tn">
+    <div class="tn-s">
+      <div class="nt" onclick="go(3,'sr')">Curta</div>
+      <div class="nt">Loja</div>
+      <div class="nt" style="padding-right:26px">Seguindo<span class="live">LIVE</span></div>
+      <div class="nt on">Para você</div>
+    </div>
+    <div class="tn-r"><div class="nib"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M18.5 9C23.7467 9 28 13.2533 28 18.5C28 20.7408 27.2215 22.7984 25.9238 24.4229L31.6807 29.7666L30.3203 31.2324L24.5215 25.8477C22.8824 27.1925 20.7856 28 18.5 28C13.2533 28 9 23.7467 9 18.5C9 13.2533 13.2533 9 18.5 9ZM18.5 11C14.3579 11 11 14.3579 11 18.5C11 22.6421 14.3579 26 18.5 26C22.6421 26 26 22.6421 26 18.5C26 14.3579 22.6421 11 18.5 11Z" fill="white"/></svg></div></div>
+  </div>
+
+  <div class="side">
+    <div class="s-av"><img src="https://images.pexels.com/photos/774909/pexels-photo-774909.jpeg?auto=compress&cs=tinysrgb&w=100" alt=""><div class="s-fb">Follow</div></div>
+    <div class="s-it" style="margin-top:12px"><svg width="32" height="32" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M30.97 8C28.27 8 25.82 9.39 24 11.1C22.19 9.39 19.73 8 17.03 8C11.44 8 6.91 13.21 6.91 18.75C6.91 30.45 19.8 37.86 23.19 39.6C23.7 39.87 24.3 39.87 24.81 39.6C28.2 37.86 41.09 30.45 41.09 18.75C41.09 13.21 36.56 8 30.97 8Z" fill="white" fill-opacity="0.9"/></svg><span class="s-ct">8.2k</span></div>
+    <div class="s-it"><svg width="32" height="32" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M24 7.93C33.29 7.93 40.82 15.12 40.82 24C40.82 32.88 33.29 40.07 24 40.07C21.6 40.07 19.32 39.59 17.26 38.73C15.15 39.71 12.62 40.27 9.72 39.99C8.79 39.9 8.51 38.71 9.11 37.99C10.05 36.86 10.66 35.57 10.97 34.17C8.6 31.4 7.18 27.86 7.18 24C7.18 15.12 14.71 7.93 24 7.93ZM14.95 22.13C13.71 22.13 12.71 23.14 12.71 24.37C12.71 25.61 13.71 26.62 14.95 26.62C16.19 26.62 17.19 25.61 17.19 24.37C17.19 23.14 16.19 22.13 14.95 22.13ZM23.92 22.13C22.68 22.13 21.68 23.14 21.68 24.37C21.68 25.61 22.68 26.62 23.92 26.62C25.16 26.62 26.16 25.61 26.16 24.37C26.16 23.14 25.16 22.13 23.92 22.13ZM32.89 22.13C31.65 22.13 30.65 23.14 30.65 24.37C30.65 25.61 31.65 26.62 32.89 26.62C34.13 26.62 35.13 25.61 35.13 24.37C35.13 23.14 34.13 22.13 32.89 22.13Z" fill="white" fill-opacity="0.9"/></svg><span class="s-ct">1.2k</span></div>
+    <div class="s-it"><svg width="32" height="32" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M22.63 9.76C22.63 7.87 24.86 6.88 26.27 8.14L41.09 21.48C42.21 22.48 42.22 24.24 41.11 25.25L26.34 38.74C24.94 40.02 22.7 39.03 22.69 37.14L22.66 30.57C17.96 32.06 13.82 34.99 10.66 38.62C9.82 39.58 8.2 39.17 8.18 37.89C8.06 27.62 13.95 19.06 22.63 15.15L22.63 9.76Z" fill="white" fill-opacity="0.9"/></svg><span class="s-ct">456</span></div>
+    <div class="mdisc"><div style="width:28px;height:28px;border-radius:50%;background:conic-gradient(from 90deg,#1c1017,#000 42deg,#403760 125deg,#091537 144deg,#000 225deg,#5b344c 305deg,#331d2a 327deg,#1c1017 360deg);display:flex;align-items:center;justify-content:center"><div style="width:10px;height:10px;border-radius:50%;background:#FFDC10"></div></div></div>
+  </div>
+
+  <div class="binfo">
+    <div class="bn">Maria_Silva</div>
+    <div class="vd"><span>Dia incrível na praia 🌴 #Brasil #Verão</span><span class="vd-m">Mais</span></div>
+  </div>
+
+  <div class="tb"><div class="tb-i">
+    <div class="ti on" onclick="go(1,'fi')"><svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M15.44 4.17C15.8 3.93 16.29 3.94 16.63 4.23L27.68 13.26C28 13.53 28.13 13.97 27.98 14.37C27.84 14.77 27.47 15.03 27.04 15.03H25.19V25.89C25.19 26.15 25.08 26.41 24.9 26.59C24.71 26.78 24.46 26.89 24.19 26.89H17.9V19H13.9V26.89H7.81C7.54 26.89 7.29 26.78 7.1 26.59C6.91 26.41 6.81 26.15 6.81 25.89V15.03H4.96C4.53 15.03 4.16 14.77 4.02 14.37C3.87 13.97 4 13.53 4.32 13.26L15.37 4.23L15.44 4.17Z" fill="white"/></svg><span class="tl">Início</span></div>
+    <div class="ti"><svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16 4.2C22.52 4.2 27.8 9.48 27.8 16C27.8 22.52 22.52 27.8 16 27.8C9.48 27.8 4.2 22.52 4.2 16C4.2 9.48 9.48 4.2 16 4.2ZM16 6.2C10.59 6.2 6.2 10.59 6.2 16C6.2 21.41 10.59 25.8 16 25.8C21.41 25.8 25.8 21.41 25.8 16C25.8 10.59 21.41 6.2 16 6.2ZM20.16 10.57C20.52 10.46 20.91 10.55 21.18 10.82C21.45 11.08 21.54 11.48 21.42 11.84L19.19 18.56C19.09 18.86 18.86 19.09 18.56 19.19L11.84 21.42C11.48 21.54 11.08 21.45 10.82 21.18C10.55 20.91 10.46 20.52 10.57 20.16L12.81 13.44C12.97 13.09 13.18 12.9 13.44 12.81L20.16 10.57ZM14.55 14.55L13.1 18.9L17.45 17.45L18.9 13.1L14.55 14.55Z" fill="white" fill-opacity="0.64"/></svg><span class="tl">Descobrir</span></div>
+    <div class="ti"><div class="tp"><svg width="38" height="38" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M24 5C34.49 5 43 13.51 43 24C43 34.49 34.49 43 24 43C13.51 43 5 34.49 5 24C5 13.51 13.51 5 24 5ZM24 7C14.61 7 7 14.61 7 24C7 33.39 14.61 41 24 41C33.39 41 41 33.39 41 24C41 14.61 33.39 7 24 7ZM24 16C24.83 16 25.5 16.67 25.5 17.5V22.5H30.5C31.33 22.5 32 23.17 32 24C32 24.83 31.33 25.5 30.5 25.5H25.5V30.5C25.5 31.33 24.83 32 24 32C23.17 32 22.5 31.33 22.5 30.5V25.5H17.5C16.67 25.5 16 24.83 16 24C16 23.17 16.67 22.5 17.5 22.5H22.5V17.5C22.5 16.67 23.17 16 24 16Z" fill="white"/></svg></div></div>
+    <div class="ti"><svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6.97 20.77H25.03L23.18 18.24L22.62 10.95C22.35 7.49 19.47 4.83 16 4.83C12.53 4.83 9.65 7.49 9.38 10.95L8.82 18.24L6.97 20.77Z" stroke="white" stroke-opacity="0.64" stroke-width="2" stroke-linejoin="round"/><path d="M13.97 23.11C13.97 24.25 14.89 25.17 16.03 25.17C17.17 25.17 18.09 24.25 18.09 23.11V22.83H20.09V23.11C20.09 25.36 18.27 27.17 16.03 27.17C13.79 27.17 11.97 25.36 11.97 23.11V22.83H13.97V23.11Z" fill="white" fill-opacity="0.64"/></svg><span class="tl">Mensagens</span></div>
+    <div class="ti"><svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16 16.72C19.18 16.72 21.76 14.14 21.76 10.96C21.76 7.78 19.18 5.2 16 5.2C12.82 5.2 10.24 7.78 10.24 10.96C10.24 14.14 12.82 16.72 16 16.72Z" stroke="white" stroke-opacity="0.64" stroke-width="2" stroke-linejoin="round"/><path d="M16 18.6C21.49 18.6 24.91 22.6 26.07 26.8H23.98C22.88 23.44 20.11 20.6 16 20.6H16C11.89 20.6 9.12 23.44 8.02 26.8H5.93C7.09 22.6 10.51 18.6 16 18.6Z" fill="white" fill-opacity="0.64"/></svg><span class="tl">Perfil</span></div>
+  </div><div class="hi"><div class="hi-b"></div></div></div>
+</div>
+
+</div>
+
+<!-- Debug -->
+<div class="dbg">
+  <button class="db on" onclick="go(1,'fi')">1</button>
+  <button class="db" onclick="go(2,'fi')">2</button>
+  <button class="db" onclick="go(3,'fi')">3</button>
+  <button class="db" onclick="if(cur!==3&&cur!==4)go(3,'fi');setTimeout(showDrawer,cur===3?0:400)">4</button>
+  <button class="db" onclick="go(5,'fi')">5</button>
+</div>
+
+<script>
+let cur=1, tmr=null, tp=0;
+const DUR=6;
+
+const TX={
+  sr:['a-sl','a-sr'],
+  su:['a-fo','a-su'],
+  fi:['a-fo','a-fi'],
+};
+
+function go(t,tx){
+  if(t===cur)return;
+  const prev=cur;
+  const f=document.getElementById('s'+cur);
+  const to=document.getElementById('s'+t);
+
+  // Special: s3→s4 drawer (don't transition whole screen, show drawer)
+  if(cur===3&&t===4&&tx==='drawer'){
+    showDrawer();return;
+  }
+  // Special: s4→s3 close drawer
+  if(cur===4&&t===3&&tx==='close-drawer'){
+    hideDrawer();return;
+  }
+
+  const [fa,ta]=TX[tx]||TX.fi;
+  ['a-sr','a-sl','a-su','a-sd','a-fi','a-fo'].forEach(c=>{f.classList.remove(c);to.classList.remove(c)});
+
+  f.style.zIndex=15;to.style.zIndex=20;
+  to.classList.add('on');to.classList.add(ta);f.classList.add(fa);
+
+  setTimeout(()=>{
+    f.classList.remove('on',fa);f.style.zIndex='';
+    to.style.zIndex='';to.classList.remove(ta);
+  },800);
+
+  if(cur===1)stopT();
+  cur=t;
+  if(t===1)startT();
+
+  // Nav scroll animation
+  if(t===3){
+    // Going TO screen 3: scroll nav from right (Para você) to left (Curta)
+    setTimeout(()=>{
+      const s=document.getElementById('ns3');
+      if(s){
+        s.scrollLeft = s.scrollWidth; // start at right end
+        setTimeout(()=>{
+          const a=s.querySelector('.nt.on');
+          if(a) a.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});
+        },150);
+      }
+      // Play s3 video
+      const v=document.getElementById('s3video');
+      if(v){v.currentTime=0;v.play().catch(()=>{});}
+    },250);
+  }
+  if((t===1||t===2) && prev===3){
+    // Going BACK from screen 3: scroll s3 nav back to right (for next visit)
+    setTimeout(()=>{
+      const s=document.getElementById('ns3');
+      if(s) s.scrollLeft = s.scrollWidth;
+    },100);
+  }
+
+  document.querySelectorAll('.db').forEach((b,i)=>b.classList.toggle('on',i+1===t));
+
+  // Play videos on target screen, pause on source
+  setTimeout(()=>{
+    const toEl=document.getElementById('s'+t);
+    if(toEl) toEl.querySelectorAll('video').forEach(v=>{v.currentTime=0;v.play().catch(()=>{})});
+    const fromEl=document.getElementById('s'+prev);
+    if(fromEl&&prev!==t) fromEl.querySelectorAll('video').forEach(v=>v.pause());
+  },100);
+}
+
+// === DRAWER for Screen 4 (inline overlay inside screen 3) ===
+const drawer=document.getElementById('s4drawer');
+const clickout=document.getElementById('s4clickout');
+let drawerOpen=false;
+const DRAWER_H=305;
+const pushEls=()=>[
+  document.getElementById('s3swipe'),
+  document.querySelector('#s3 .side'),
+  document.querySelector('#s3 .binfo'),
+  document.querySelector('#s3 .edots'),
+  document.querySelector('#s3 .gb'),
+];
+const vmpEl=()=>document.querySelector('#s3 .vmp');
+
+function toggleDrawer(){drawerOpen?hideDrawer():showDrawer();}
+function showDrawer(){
+  if(drawerOpen)return;
+  drawerOpen=true;
+  var vt=document.getElementById('verMaisText');if(vt)vt.textContent='Close';
+  var va=document.getElementById('verMaisArrow');if(va)va.style.transform='rotate(90deg)';
+  drawer.style.transform='translateY(0)';
+  drawer.style.opacity='1';
+  drawer.style.pointerEvents='auto';
+  if(clickout) clickout.style.display='block';
+  pushEls().forEach(el=>{if(el){el.style.transition='transform .55s cubic-bezier(.25,.46,.45,.94)';el.style.transform='translateY('+DRAWER_H+'px)'}});
+  const vm=vmpEl();if(vm){vm.style.transition='transform .55s cubic-bezier(.25,.46,.45,.94)';vm.style.transform='translateX(-50%) translateY('+DRAWER_H+'px)';}
+  cur=4;
+  document.querySelectorAll('.db').forEach((b,i)=>b.classList.toggle('on',i+1===4));
+}
+function hideDrawer(){
+  if(!drawerOpen)return;
+  drawerOpen=false;
+  var vt=document.getElementById('verMaisText');if(vt)vt.textContent='Ver mais';
+  var va=document.getElementById('verMaisArrow');if(va)va.style.transform='rotate(0deg)';
+  drawer.style.transform='translateY(-110%)';
+  drawer.style.opacity='0';
+  drawer.style.pointerEvents='none';
+  if(clickout) clickout.style.display='none';
+  pushEls().forEach(el=>{if(el){el.style.transition='transform .55s cubic-bezier(.25,.46,.45,.94)';el.style.transform='translateY(0)'}});
+  const vm=vmpEl();if(vm){vm.style.transition='transform .55s cubic-bezier(.25,.46,.45,.94)';vm.style.transform='translateX(-50%) translateY(0)';}
+  cur=3;
+  document.querySelectorAll('.db').forEach((b,i)=>b.classList.toggle('on',i+1===3));
+}
+
+// === TIMER ===
+function startT(){
+  tp=0;const f=document.getElementById('tf');if(f)f.style.width='0%';
+  tmr=setInterval(()=>{tp+=.1;const p=(tp/DUR)*100;if(f)f.style.width=p+'%';if(tp>=DUR){stopT();go(2,'fi')}},100);
+}
+function stopT(){if(tmr){clearInterval(tmr);tmr=null}}
+
+// === SWIPE: Screen 1 & 2 → swipe up ===
+function addSwipe(el, target, dir){
+  let sy=0;
+  el.addEventListener('touchstart',e=>{sy=e.touches[0].clientY},{passive:true});
+  el.addEventListener('touchend',e=>{
+    const d=sy-e.changedTouches[0].clientY;
+    if(dir==='up'&&d>80) go(target,'su');
+    if(dir==='down'&&d<-80) go(target,'fi');
+  },{passive:true});
+  let my=0,md=false;
+  el.addEventListener('mousedown',e=>{my=e.clientY;md=true});
+  el.addEventListener('mouseup',e=>{
+    if(!md)return;
+    const d=my-e.clientY;
+    if(dir==='up'&&d>80) go(target,'su');
+    if(dir==='down'&&d<-80) go(target,'fi');
+    md=false;
+  });
+}
+addSwipe(document.getElementById('s1'),5,'up');
+addSwipe(document.getElementById('s2'),5,'up');
+addSwipe(document.getElementById('s5'),1,'up');
+
+// === HORIZONTAL SWIPE: Screen 3 episode swipe ===
+const s3vid=document.getElementById('s3video');
+const epSrcs=['https://files.catbox.moe/94eu8j.mp4','https://files.catbox.moe/94eu8j.mp4','https://files.catbox.moe/94eu8j.mp4','https://files.catbox.moe/94eu8j.mp4','https://files.catbox.moe/94eu8j.mp4'];
+let epIdx=2;
+function updateCarousel(){
+  // Update dots
+  document.querySelectorAll('.ed').forEach((d,i)=>{
+    d.classList.remove('on','dm');
+    if(i===epIdx) d.classList.add('on');
+    else if(Math.abs(i-epIdx)>=2) d.classList.add('dm');
+  });
+  // Swap video src if different
+  if(s3vid && s3vid.src!==epSrcs[epIdx]){
+    s3vid.src=epSrcs[epIdx];
+  }
+  if(s3vid) s3vid.play().catch(()=>{});
+}
+
+// Touch swipe for carousel
+(function(){
+  const area=document.getElementById('s3swipe');
+  if(!area)return;
+  let sx=0,sy=0,moving=false;
+  area.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;moving=true},{passive:true});
+  area.addEventListener('touchend',e=>{
+    if(!moving)return;moving=false;
+    const dx=e.changedTouches[0].clientX-sx;
+    const dy=Math.abs(e.changedTouches[0].clientY-sy);
+    if(dy>Math.abs(dx))return; // vertical swipe, ignore
+    if(dx<-60&&epIdx<epImgs.length-1){epIdx++;updateCarousel();}
+    else if(dx>60&&epIdx>0){epIdx--;updateCarousel();}
+  },{passive:true});
+  // Mouse
+  let mx=0,mmy=0,mmd=false;
+  area.addEventListener('mousedown',e=>{mx=e.clientX;mmy=e.clientY;mmd=true;e.preventDefault()});
+  area.addEventListener('mouseup',e=>{
+    if(!mmd)return;mmd=false;
+    const dx=e.clientX-mx;
+    const dy=Math.abs(e.clientY-mmy);
+    if(dy>Math.abs(dx))return;
+    if(dx<-60&&epIdx<epImgs.length-1){epIdx++;updateCarousel();}
+    else if(dx>60&&epIdx>0){epIdx--;updateCarousel();}
+  });
+})();
+
+// Navigate back to Para você (screen 1) with nav scroll animation
+function goBackToParaVoce(){
+  if(drawerOpen) hideDrawer();
+  go(1,'fi');
+}
+
+startT();
+// Click to trigger video autoplay (mobile policy)
+document.getElementById('app').addEventListener('click',function(){
+  document.querySelectorAll('.scr.on video').forEach(v=>v.play().catch(()=>{}));
+});
+// Auto-play screen 1 video
+document.querySelectorAll('#s1 video').forEach(v=>v.play().catch(()=>{}));
+
+// All icons now use inline SVG - no external asset dependencies
+</script>
+</body>
+</html>
